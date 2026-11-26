@@ -1,11 +1,25 @@
-obstacle_range: 3.5
-raytrace_range: 4.0
-footprint: [[-0.205, -0.155], [-0.205, 0.155], [0.077, 0.155], [0.077, -0.155]]
+obstacle_range: 4.5
+raytrace_range: 5.0
+robot_radius: 0.22
 map_topic: /map
 subscribe_to_updates: true
 
-observation_sources: scan
-scan: {sensor_frame: base_scan, data_type: LaserScan, topic: /scan, marking: true, clearing: true}
+observation_sources: scan social_cloud
+scan:
+  sensor_frame: base_scan
+  data_type: LaserScan
+  topic: /scan
+  marking: true
+  clearing: true
+
+social_cloud:
+  sensor_frame: map
+  data_type: PointCloud2
+  topic: /campus_robot/social_cost_cloud
+  marking: true
+  clearing: true
+  min_obstacle_height: 0.05
+  max_obstacle_height: 1.50
 
 global_costmap:
   global_frame: map
@@ -25,5 +39,4 @@ local_costmap:
   width: 6.0
   height: 6.0
   resolution: 0.05
-  inflation_radius: 0.50
-
+  inflation_radius: 0.55

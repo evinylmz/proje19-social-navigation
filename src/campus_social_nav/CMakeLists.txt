@@ -10,6 +10,8 @@ find_package(catkin REQUIRED COMPONENTS
   sensor_msgs
   visualization_msgs
   tf2_ros
+  actionlib
+  move_base_msgs
 )
 
 catkin_python_setup()
@@ -22,6 +24,7 @@ include_directories(
 
 catkin_install_python(PROGRAMS
   scripts/campus_crowd_sim_node.py
+  scripts/rgbd_human_detector_node.py
   scripts/human_tracker_node.py
   scripts/intent_predictor_node.py
   scripts/social_velocity_regulator.py

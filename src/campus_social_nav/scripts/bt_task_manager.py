@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-IP-4: Behavior Tree Task Planner & Human-Robot Interaction (HRI) Node (ROS Noetic)
-Ticks the Campus Service Behavior Tree, dispatches navigation goals to move_base,
-yields at narrow doorways, handles urgent task preemption, and publishes RViz HRI text.
+IP-4: Behavior Tree Task Planner, MoveBaseAction Client & HRI LED Ring Manager
+Uses `actionlib.SimpleActionClient('move_base', MoveBaseAction)` with automatic fallback
+to `/move_base_simple/goal`, handles urgent task preemption (`cancel_goal`), narrow doorway
+right-of-way yielding, and dynamic color-coded HRI LED ring visualization.
 """
 
 import json
@@ -18,6 +19,13 @@ from geometry_msgs.msg import PoseArray, PoseStamped
 from nav_msgs.msg import Odometry
 from std_msgs.msg import String
 from visualization_msgs.msg import Marker
+
+try:
+    import actionlib
+    from move_base_msgs.msg import MoveBaseAction, MoveBaseGoal
+    HAS_ACTIONLIB = True
+except ImportError:
+    HAS_ACTIONLIB = False
 
 from campus_social_nav_core.behavior_tree import (
     CAMPUS_LOCATIONS,
@@ -40,6 +48,14 @@ class CampusTaskManagerNode:
         )
         self.tree = build_campus_behavior_tree()
         self._last_sent_goal = None
+        self._action_ready = False
+        self._mb_client = None
+
+        if HAS_ACTIONLIB:
+            self._mb_client = actionlib.SimpleActionClient("move_base", MoveBaseAction)
+            self._action_ready = self._mb_client.wait_for_server(rospy.Duration(2.5))
+            if self._action_ready:
+                rospy.loginfo("[CampusTaskManagerNode] Connected to MoveBaseAction server.")
 
         self.odom_sub = rospy.Subscriber("/odom", Odometry, self.odom_cb, queue_size=5)
         self.humans_sub = rospy.Subscriber(
@@ -57,7 +73,7 @@ class CampusTaskManagerNode:
         self.hri_marker_pub = rospy.Publisher(
             "/campus_robot/hri_marker", Marker, queue_size=5
         )
-        rospy.loginfo("[CampusTaskManagerNode] Behavior Tree online.")
+        rospy.loginfo("[CampusTaskManagerNode] Behavior Tree & HRI Ring online.")
 
     def odom_cb(self, msg):
         p = msg.pose.pose.position
@@ -92,46 +108,87 @@ class CampusTaskManagerNode:
             rospy.logwarn("[CampusTaskManagerNode] Unknown target '%s'", target)
             return
         if priority == "urgent_delivery":
+            if self._action_ready and self._mb_client is not None:
+                self._mb_client.cancel_goal()
+            self._last_sent_goal = None
             self.bb.pending_urgent_task = target
         else:
             self.bb.task_queue.append(target)
 
-    def _publish_goal(self, xy):
-        if xy is None or xy == self._last_sent_goal:
+    def _dispatch_goal(self, xy):
+        if xy is None:
+            if self._last_sent_goal is not None and self._action_ready:
+                self._mb_client.cancel_goal()
+            self._last_sent_goal = None
+            return
+
+        if xy == self._last_sent_goal:
             return
         self._last_sent_goal = xy
-        goal = PoseStamped()
-        goal.header.stamp = rospy.Time.now()
-        goal.header.frame_id = "map"
-        goal.pose.position.x = xy[0]
-        goal.pose.position.y = xy[1]
-        goal.pose.orientation.w = 1.0
-        self.goal_pub.publish(goal)
+
+        pose = PoseStamped()
+        pose.header.stamp = rospy.Time.now()
+        pose.header.frame_id = "map"
+        pose.pose.position.x = xy[0]
+        pose.pose.position.y = xy[1]
+        pose.pose.orientation.w = 1.0
+
+        if self._action_ready and self._mb_client is not None:
+            mb_goal = MoveBaseGoal()
+            mb_goal.target_pose = pose
+            self._mb_client.send_goal(mb_goal)
+        else:
+            self.goal_pub.publish(pose)
 
     def _publish_hri_feedback(self):
+        now = rospy.Time.now()
         self.hri_pub.publish(String(data=self.bb.hri_message))
-        m = Marker()
-        m.header.stamp = rospy.Time.now()
-        m.header.frame_id = "map"
-        m.ns = "hri_text"
-        m.id = 0
-        m.type = Marker.TEXT_VIEW_FACING
-        m.action = Marker.ADD
-        m.pose.position.x = self.bb.robot_pose[0]
-        m.pose.position.y = self.bb.robot_pose[1]
-        m.pose.position.z = 1.15
-        m.pose.orientation.w = 1.0
-        m.scale.z = 0.28
-        m.color.r, m.color.g, m.color.b, m.color.a = 1.0, 0.95, 0.25, 1.0
-        m.text = self.bb.hri_message
-        self.hri_marker_pub.publish(m)
+
+        # Determine HRI LED Ring color from state
+        if self.bb.yield_target_xy is not None:
+            r, g, b = 0.98, 0.65, 0.08  # Amber: Yielding at narrow doorway
+        elif "ACIL" in self.bb.hri_message:
+            r, g, b = 0.15, 0.72, 0.96  # Cyan: Urgent task preemption
+        else:
+            r, g, b = 0.13, 0.78, 0.38  # Emerald: Active social delivery
+
+        text_m = Marker()
+        text_m.header.stamp = now
+        text_m.header.frame_id = "map"
+        text_m.ns = "hri_text"
+        text_m.id = 0
+        text_m.type = Marker.TEXT_VIEW_FACING
+        text_m.action = Marker.ADD
+        text_m.pose.position.x = self.bb.robot_pose[0]
+        text_m.pose.position.y = self.bb.robot_pose[1]
+        text_m.pose.position.z = 1.18
+        text_m.pose.orientation.w = 1.0
+        text_m.scale.z = 0.26
+        text_m.color.r, text_m.color.g, text_m.color.b, text_m.color.a = r, g, b, 1.0
+        text_m.text = self.bb.hri_message
+        self.hri_marker_pub.publish(text_m)
+
+        ring_m = Marker()
+        ring_m.header.stamp = now
+        ring_m.header.frame_id = "map"
+        ring_m.ns = "hri_led_ring"
+        ring_m.id = 1
+        ring_m.type = Marker.CYLINDER
+        ring_m.action = Marker.ADD
+        ring_m.pose.position.x = self.bb.robot_pose[0]
+        ring_m.pose.position.y = self.bb.robot_pose[1]
+        ring_m.pose.position.z = 0.70
+        ring_m.pose.orientation.w = 1.0
+        ring_m.scale.x, ring_m.scale.y, ring_m.scale.z = 0.42, 0.42, 0.06
+        ring_m.color.r, ring_m.color.g, ring_m.color.b, ring_m.color.a = r, g, b, 0.90
+        self.hri_marker_pub.publish(ring_m)
 
     def spin(self):
         rate = rospy.Rate(4.0)
         while not rospy.is_shutdown():
             self.tree.tick(self.bb)
             desired_xy = self.bb.yield_target_xy or self.bb.active_goal_xy
-            self._publish_goal(desired_xy)
+            self._dispatch_goal(desired_xy)
             self._publish_hri_feedback()
             rate.sleep()
 

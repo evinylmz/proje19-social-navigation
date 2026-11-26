@@ -153,7 +153,7 @@
     <origin xyz="0.14 0 0.095" rpy="0 0 0"/>
   </joint>
 
-  <!-- Mast RGB-D Camera Link (for upper-body human pose & gaze cue detection) -->
+  <!-- Mast RGB-D Camera Link (for upper-body human pose, YOLO & gaze cue detection) -->
   <link name="rgbd_camera_link">
     <visual>
       <geometry><box size="0.04 0.12 0.035"/></geometry>
@@ -164,6 +164,13 @@
     <parent link="base_link"/>
     <child link="rgbd_camera_link"/>
     <origin xyz="0.15 0 0.86" rpy="0 0 0"/>
+  </joint>
+
+  <link name="rgbd_camera_optical_frame"/>
+  <joint name="rgbd_camera_optical_joint" type="fixed">
+    <parent link="rgbd_camera_link"/>
+    <child link="rgbd_camera_optical_frame"/>
+    <origin xyz="0 0 0" rpy="-1.5708 0 -1.5708"/>
   </joint>
 
   <!-- Gazebo Differential Drive & 2D LiDAR Plugins -->
@@ -210,6 +217,38 @@
       <plugin name="gazebo_ros_lds_lfcd_controller" filename="libgazebo_ros_laser.so">
         <topicName>scan</topicName>
         <frameName>base_scan</frameName>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+  <!-- Mast RGB-D Depth Camera Gazebo Sensor Plugin (OpenNI Kinect / RealSense style) -->
+  <gazebo reference="rgbd_camera_link">
+    <sensor type="depth" name="campus_rgbd_camera">
+      <always_on>true</always_on>
+      <update_rate>15.0</update_rate>
+      <camera>
+        <horizontal_fov>1.211</horizontal_fov>
+        <image>
+          <format>R8G8B8</format>
+          <width>640</width>
+          <height>480</height>
+        </image>
+        <clip>
+          <near>0.25</near>
+          <far>9.0</far>
+        </clip>
+      </camera>
+      <plugin name="rgbd_camera_controller" filename="libgazebo_ros_openni_kinect.so">
+        <cameraName>camera</cameraName>
+        <alwaysOn>true</alwaysOn>
+        <updateRate>15.0</updateRate>
+        <imageTopicName>rgb/image_raw</imageTopicName>
+        <depthImageTopicName>depth/image_raw</depthImageTopicName>
+        <pointCloudTopicName>depth/points</pointCloudTopicName>
+        <cameraInfoTopicName>rgb/camera_info</cameraInfoTopicName>
+        <depthImageCameraInfoTopicName>depth/camera_info</depthImageCameraInfoTopicName>
+        <frameName>rgbd_camera_optical_frame</frameName>
+        <pointCloudCutoff>0.3</pointCloudCutoff>
       </plugin>
     </sensor>
   </gazebo>

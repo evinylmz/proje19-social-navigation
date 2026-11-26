@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <package format="2">
   <name>campus_social_nav</name>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
   <description>
     Human-Aware Service Robotics with Social Navigation in a Campus Building (ROS Noetic).
   </description>
@@ -19,7 +19,10 @@
   <depend>sensor_msgs</depend>
   <depend>visualization_msgs</depend>
   <depend>tf2_ros</depend>
+  <depend>actionlib</depend>
+  <depend>move_base_msgs</depend>
+  <exec_depend>cv_bridge</exec_depend>
+  <exec_depend>gazebo_msgs</exec_depend>
   <exec_depend>move_base</exec_depend>
   <exec_depend>teb_local_planner</exec_depend>
 </package>
-

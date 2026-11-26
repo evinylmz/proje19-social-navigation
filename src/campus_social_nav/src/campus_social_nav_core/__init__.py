@@ -1,6 +1,10 @@
 """Core algorithms for Human-Aware Campus Service Robotics & Social Navigation."""
 
-from .tracking import MultiHumanTracker, detect_f_formations
+from .tracking import (
+    MultiHumanTracker,
+    detect_f_formations,
+    extract_lidar_person_clusters,
+)
 from .prediction import BayesianIntentInferencer, predict_sfm_trajectories
 from .proxemics import (
     asymmetric_gaussian_cost,

@@ -192,3 +192,39 @@ def detect_f_formations(tracked_humans, max_member_dist=1.8, max_group_speed=0.2
 
     return groups
 
+
+def extract_lidar_person_clusters(ranges, angle_min, angle_increment, max_range=6.5):
+    """
+    2D LiDAR Euclidean clustering for human torso/leg width (0.10m - 0.68m),
+    rejecting long flat walls (>0.70m) and single-ray speckle noise.
+    """
+    pts = []
+    for i, r in enumerate(ranges):
+        if 0.22 < r < max_range and not math.isinf(r) and not math.isnan(r):
+            ang = angle_min + i * angle_increment
+            pts.append((r * math.cos(ang), r * math.sin(ang)))
+
+    if not pts:
+        return []
+
+    clusters = []
+    cur = [pts[0]]
+    for pt in pts[1:]:
+        if math.hypot(pt[0] - cur[-1][0], pt[1] - cur[-1][1]) < 0.22:
+            cur.append(pt)
+        else:
+            clusters.append(cur)
+            cur = [pt]
+    clusters.append(cur)
+
+    detections_local = []
+    for cl in clusters:
+        if len(cl) < 3:
+            continue
+        width = math.hypot(cl[-1][0] - cl[0][0], cl[-1][1] - cl[0][1])
+        if 0.10 <= width <= 0.68:
+            cx = sum(p[0] for p in cl) / len(cl)
+            cy = sum(p[1] for p in cl) / len(cl)
+            detections_local.append((cx, cy))
+    return detections_local
+

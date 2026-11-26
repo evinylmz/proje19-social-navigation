@@ -226,7 +226,8 @@ source ~/catkin_ws/devel/setup.bash
 ```bash
 # Terminal 1: Kampüs Gazebo dünyası, statik harita, algılama/tahmin, sosyal navigasyon ve BT görev yöneticisi
 export TURTLEBOT3_MODEL=waffle_pi
-roslaunch campus_social_nav campus_social_navigation.launch scenario:=S1_corridor_crowd mode:=social
+# Gerçek sensör algılama moduyla (YOLOv8 / OpenCV RGB-D + LiDAR) 3B Gazebo aktörlerini izlemek için:
+roslaunch campus_social_nav campus_social_navigation.launch use_builtin_crowd:=false use_sensor_detector:=true mode:=social
 
 # Terminal 2: Çalışma anında yeni/acil teslimat görevi gönderin (Örnek)
 rostopic pub -1 /campus_robot/new_task std_msgs/String "data: 'urgent_delivery:robotics_lab'"
@@ -316,7 +317,8 @@ Deneyler 4 temel kampüs senaryosunda (`S1`: Ders Çıkışı Kalabalık Koridor
 | `2026-11-11` | Proje konusu (`Konu 19`) seçimi, Grup `G03` kaydı ve ilk GitHub repo kurulumu. | İskelet dosya yapısı ve ilk `README.md` taslağı oluşturuldu. | Gazebo'da kampüs koridor ortamının ve robot modelinin ayağa kaldırılması. |
 | `2026-11-26` | 5 kişilik iş paketleri netleştirildi; `campus_corridor.world`, 2B PGM haritası, Kalman takip, SFM + Bayesyen niyet çıkarımı, Asimetrik Gaussian/F-formation maliyet katmanı ve Behavior Tree kodlandı. | M1 (DWA), M2 (RVO/ORCA), M3 (İzotropik) ve M4 (Sosyal Nav + BT) stratejileri S1–S4 senaryolarında doğrulandı; `experiment_summary.csv` ve SVG grafikleri üretildi. | Özgün robot URDF modeli, tork/devrilme hesapları ve canlı etkileşimli simülatörün tamamlanması. |
 | `2026-11-26` | ROS Noetic dahili kalabalık simülatörü (`campus_crowd_sim_node.py`), `move_base` + RViz konfigürasyonu, HTML5 canlı etkileşimli simülatör, birim testleri ve teknik rapor (`docs/project_report.md`) eklendi. | Tüm çekirdek modüller birim testlerinden geçti; hem ROS Noetic + Gazebo hem de bağımsız görsel simülasyon katmanı çalışır durumda. | Özgün robot URDF modeli, tork/devrilme hesapları ve RVO/ORCA karşılaştırmasının eklenmesi. |
-| `2026-11-26` | Özgün `campus_service_robot.urdf` modeli, mekanik/kinematik/devrilme analizi (`robot_design_specs.md`), `RVO/ORCA` alternatif planlayıcısı, GitHub CI akışı ve 5 kişilik sunum planı tamamlandı. | 4 strateji × 4 senaryo (16 koşum) karşılaştırma tablosu ve 7 birim testi başarıyla doğrulandı. | Grup üyelerinin kimlik/CV dosyalarının eklenip GitHub deposuna push edilmesi. |
+| `2026-11-26` | Özgün `campus_service_robot.urdf` modeli, mekanik/kinematik/devrilme analizi (`robot_design_specs.md`), `RVO/ORCA` alternatif planlayıcısı, GitHub CI akışı ve 5 kişilik sunum planı tamamlandı. | 4 strateji × 4 senaryo (16 koşum) karşılaştırma tablosu ve 7 birim testi başarıyla doğrulandı. | 3B yürüyen Gazebo aktörleri, RGB-D/YOLO sensör algılama, PointCloud2 costmap köprüsü ve çoklu tekrarlı istatistiklerin eklenmesi. |
+| `2026-11-26` | `campus_corridor.world` içine 3B yürüyen `<actor>` öğrenciler ve grup modelleri, URDF RGB-D derinlik kamerası, `rgbd_human_detector_node.py`, `PointCloud2` costmap köprüsü, `MoveBaseAction` + renkli HRI halkası ve 80 koşumluk `Mean ± Std` istatistiksel analiz (`experiment_summary_stats.csv`) eklendi. | 8 birim testi ve 80 Monte Carlo senaryo koşumu tamamlandı; M4 tüm rastgele tekrarlarda mahrem ve grup ihlallerini sıfırladı. | Ubuntu 20.04 üzerinde Gazebo + RViz ekran kaydının alınması ve CV dosyalarının eklenmesi. |
 
 ---
 

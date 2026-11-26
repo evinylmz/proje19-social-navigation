@@ -1,0 +1,17 @@
+scenario,mode,trials,time_mean_s,time_std_s,dmin_mean_m,dmin_std_m,intimate_mean_s,intimate_std_s,personal_mean_s,group_intrusions_mean
+S1_corridor_crowd,geometric_baseline,5,22.5,0.0,0.051,0.003,3.4,0.06,4.28,0
+S1_corridor_crowd,rvo_orca,5,22.62,0.07,0.126,0.005,2.12,0.12,5.54,0
+S1_corridor_crowd,isotropic_proxemics,5,23.52,0.04,0.688,0.003,0.0,0.0,3.18,0
+S1_corridor_crowd,social,5,23.2,0.09,0.844,0.006,0.0,0.0,2.68,0
+S2_student_groups,geometric_baseline,5,22.5,0.0,0.049,0.004,3.4,0.09,3.84,2
+S2_student_groups,rvo_orca,5,24.1,0.21,0.042,0.016,5.18,0.32,4.2,1
+S2_student_groups,isotropic_proxemics,5,29.1,1.08,0.468,0.126,0.6,1.2,8.7,0
+S2_student_groups,social,5,29.64,3.15,0.606,0.044,0.0,0.0,9.32,0
+S3_narrow_doorway,geometric_baseline,5,10.18,0.04,0.016,0.015,2.22,0.07,1.86,0
+S3_narrow_doorway,rvo_orca,5,8.6,0.06,0.109,0.009,2.34,0.05,1.62,0
+S3_narrow_doorway,isotropic_proxemics,5,12.54,0.2,0.223,0.077,1.64,0.48,2.86,0
+S3_narrow_doorway,social,5,15.0,0.33,1.167,0.03,0.0,0.0,0.66,0
+S4_dynamic_replan,geometric_baseline,5,33.6,0.0,0.069,0.006,2.28,0.17,1.6,1
+S4_dynamic_replan,rvo_orca,5,31.66,1.04,0.117,0.027,4.66,0.96,2.04,1
+S4_dynamic_replan,isotropic_proxemics,5,36.6,1.2,0.502,0.023,0.0,0.0,4.84,0
+S4_dynamic_replan,social,5,36.36,0.17,0.527,0.003,0.0,0.0,4.44,0

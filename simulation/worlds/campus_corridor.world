@@ -14,15 +14,17 @@
       <real_time_factor>1</real_time_factor>
     </physics>
 
-    <!-- Campus Building Corridor & Rooms Structure
+    <!-- =========================================================================
+         1. CAMPUS BUILDING CORRIDOR & ROOMS STRUCTURE (IP-1)
          Main Corridor: x in [-2.0, 22.0], y in [-2.0, 2.0] (24m x 4m)
-         Dean's Office / Classroom (South): x in [6.0, 12.0], y in [-6.0, -2.0], narrow doorway at x in [8.45, 9.55] (width = 1.10m)
-         Robotics Lab (North-East): x in [14.0, 20.0], y in [2.0, 6.0], doorway at x in [16.3, 17.7] (width = 1.40m)
-    -->
+         Dean's Office / Classroom (South): x in [6.0, 12.0], y in [-6.0, -2.0],
+           narrow doorway at x in [8.45, 9.55] (width = 1.10m)
+         Robotics Lab (North-East): x in [14.0, 20.0], y in [2.0, 6.0],
+           doorway at x in [16.3, 17.7] (width = 1.40m)
+         ========================================================================= -->
     <model name="campus_building_walls">
       <static>true</static>
 
-      <!-- North Corridor Wall Segment 1: x=[-2.0, 16.3], y=2.0 -->
       <link name="wall_north_1">
         <pose>7.15 2.0 1.25 0 0 0</pose>
         <collision name="collision"><geometry><box><size>18.3 0.15 2.5</size></box></geometry></collision>
@@ -32,7 +34,6 @@
         </visual>
       </link>
 
-      <!-- North Corridor Wall Segment 2: x=[17.7, 22.0], y=2.0 -->
       <link name="wall_north_2">
         <pose>19.85 2.0 1.25 0 0 0</pose>
         <collision name="collision"><geometry><box><size>4.3 0.15 2.5</size></box></geometry></collision>
@@ -42,7 +43,6 @@
         </visual>
       </link>
 
-      <!-- South Corridor Wall Segment 1: x=[-2.0, 8.45], y=-2.0 -->
       <link name="wall_south_1">
         <pose>3.225 -2.0 1.25 0 0 0</pose>
         <collision name="collision"><geometry><box><size>10.45 0.15 2.5</size></box></geometry></collision>
@@ -52,7 +52,6 @@
         </visual>
       </link>
 
-      <!-- South Corridor Wall Segment 2 (After 1.1m Narrow Doorway): x=[9.55, 22.0], y=-2.0 -->
       <link name="wall_south_2">
         <pose>15.775 -2.0 1.25 0 0 0</pose>
         <collision name="collision"><geometry><box><size>12.45 0.15 2.5</size></box></geometry></collision>
@@ -62,7 +61,6 @@
         </visual>
       </link>
 
-      <!-- West End Cap Wall: x=-2.0, y=[-2.0, 2.0] -->
       <link name="wall_west">
         <pose>-2.0 0.0 1.25 0 0 0</pose>
         <collision name="collision"><geometry><box><size>0.15 4.15 2.5</size></box></geometry></collision>
@@ -72,7 +70,6 @@
         </visual>
       </link>
 
-      <!-- East End Cap Wall: x=22.0, y=[-2.0, 2.0] -->
       <link name="wall_east">
         <pose>22.0 0.0 1.25 0 0 0</pose>
         <collision name="collision"><geometry><box><size>0.15 4.15 2.5</size></box></geometry></collision>
@@ -82,7 +79,7 @@
         </visual>
       </link>
 
-      <!-- South Room (Dean's Office) West, East, South Walls -->
+      <!-- Dean's Office Walls -->
       <link name="dean_wall_west">
         <pose>6.0 -4.0 1.25 0 0 0</pose>
         <collision name="collision"><geometry><box><size>0.15 4.0 2.5</size></box></geometry></collision>
@@ -108,7 +105,7 @@
         </visual>
       </link>
 
-      <!-- North Room (Robotics Lab) West, East, North Walls -->
+      <!-- Robotics Lab Walls -->
       <link name="lab_wall_west">
         <pose>14.0 4.0 1.25 0 0 0</pose>
         <collision name="collision"><geometry><box><size>0.15 4.0 2.5</size></box></geometry></collision>
@@ -134,7 +131,7 @@
         </visual>
       </link>
 
-      <!-- Campus Bulletin Board Bench / Kiosk Obstacle at (13.5, 1.75) -->
+      <!-- Campus Bulletin Kiosk Obstacle -->
       <link name="bulletin_kiosk">
         <pose>13.5 1.80 0.9 0 0 0</pose>
         <collision name="collision"><geometry><box><size>1.4 0.25 1.8</size></box></geometry></collision>
@@ -145,6 +142,144 @@
       </link>
     </model>
 
+    <!-- =========================================================================
+         2. STATIONARY CHATTING STUDENT F-FORMATION GROUP (3D LiDAR + RGB-D Visible)
+         Two students facing each other at (7.2, 0.35) and (7.2, -0.95) forming an o-space
+         ========================================================================= -->
+    <model name="group_student_north">
+      <static>true</static>
+      <pose>7.2 0.35 0.0 0 0 -1.5708</pose>
+      <link name="body">
+        <collision name="legs_torso_col">
+          <pose>0 0 0.82 0 0 0</pose>
+          <geometry><cylinder><radius>0.22</radius><length>1.64</length></cylinder></geometry>
+        </collision>
+        <visual name="legs_vis">
+          <pose>0 0 0.42 0 0 0</pose>
+          <geometry><cylinder><radius>0.16</radius><length>0.84</length></cylinder></geometry>
+          <material><ambient>0.18 0.22 0.32 1</ambient><diffuse>0.18 0.22 0.32 1</diffuse></material>
+        </visual>
+        <visual name="torso_vis">
+          <pose>0 0 1.15 0 0 0</pose>
+          <geometry><box><size>0.28 0.42 0.62</size></box></geometry>
+          <material><ambient>0.15 0.48 0.78 1</ambient><diffuse>0.15 0.48 0.78 1</diffuse></material>
+        </visual>
+        <visual name="head_vis">
+          <pose>0 0 1.60 0 0 0</pose>
+          <geometry><sphere><radius>0.12</radius></sphere></geometry>
+          <material><ambient>0.88 0.72 0.58 1</ambient><diffuse>0.88 0.72 0.58 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="group_student_south">
+      <static>true</static>
+      <pose>7.2 -0.95 0.0 0 0 1.5708</pose>
+      <link name="body">
+        <collision name="legs_torso_col">
+          <pose>0 0 0.82 0 0 0</pose>
+          <geometry><cylinder><radius>0.22</radius><length>1.64</length></cylinder></geometry>
+        </collision>
+        <visual name="legs_vis">
+          <pose>0 0 0.42 0 0 0</pose>
+          <geometry><cylinder><radius>0.16</radius><length>0.84</length></cylinder></geometry>
+          <material><ambient>0.20 0.20 0.24 1</ambient><diffuse>0.20 0.20 0.24 1</diffuse></material>
+        </visual>
+        <visual name="torso_vis">
+          <pose>0 0 1.15 0 0 0</pose>
+          <geometry><box><size>0.28 0.42 0.62</size></box></geometry>
+          <material><ambient>0.78 0.28 0.22 1</ambient><diffuse>0.78 0.28 0.22 1</diffuse></material>
+        </visual>
+        <visual name="head_vis">
+          <pose>0 0 1.60 0 0 0</pose>
+          <geometry><sphere><radius>0.12</radius></sphere></geometry>
+          <material><ambient>0.86 0.70 0.56 1</ambient><diffuse>0.86 0.70 0.56 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- =========================================================================
+         3. ANIMATED 3D WALKING GAZEBO ACTORS (Built-in Gazebo 11 walk.dae meshes)
+         - corridor_walker_1: Bi-directional corridor student flow
+         - corridor_walker_2: Student who walks, pauses by bulletin board, and resumes
+         - doorway_student_3: Student exiting narrow 1.1m Dean's Office doorway
+         ========================================================================= -->
+    <actor name="corridor_walker_1">
+      <skin>
+        <filename>file://media/models/walk.dae</filename>
+        <scale>1.0</scale>
+      </skin>
+      <animation name="walking">
+        <filename>file://media/models/walk.dae</filename>
+        <scale>1.0</scale>
+        <interpolate_x>true</interpolate_x>
+      </animation>
+      <script>
+        <loop>true</loop>
+        <delay_start>0.0</delay_start>
+        <auto_start>true</auto_start>
+        <trajectory id="0" type="walking">
+          <waypoint><time>0.0</time><pose>18.5 0.25 0 0 0 3.1416</pose></waypoint>
+          <waypoint><time>24.0</time><pose>1.5 0.25 0 0 0 3.1416</pose></waypoint>
+          <waypoint><time>25.5</time><pose>1.5 0.25 0 0 0 0.0</pose></waypoint>
+          <waypoint><time>49.5</time><pose>18.5 0.25 0 0 0 0.0</pose></waypoint>
+          <waypoint><time>51.0</time><pose>18.5 0.25 0 0 0 3.1416</pose></waypoint>
+        </trajectory>
+      </script>
+    </actor>
+
+    <actor name="corridor_walker_2">
+      <skin>
+        <filename>file://media/models/walk.dae</filename>
+        <scale>1.0</scale>
+      </skin>
+      <animation name="walking">
+        <filename>file://media/models/walk.dae</filename>
+        <scale>1.0</scale>
+        <interpolate_x>true</interpolate_x>
+      </animation>
+      <script>
+        <loop>true</loop>
+        <delay_start>1.0</delay_start>
+        <auto_start>true</auto_start>
+        <trajectory id="0" type="walking">
+          <waypoint><time>0.0</time><pose>19.5 -0.45 0 0 0 3.1416</pose></waypoint>
+          <waypoint><time>10.0</time><pose>13.5 0.85 0 0 0 1.5708</pose></waypoint>
+          <!-- Sudden stop in front of campus bulletin board for 6 seconds -->
+          <waypoint><time>16.0</time><pose>13.5 0.85 0 0 0 3.1416</pose></waypoint>
+          <waypoint><time>32.0</time><pose>2.5 -0.45 0 0 0 3.1416</pose></waypoint>
+          <waypoint><time>33.5</time><pose>2.5 -0.45 0 0 0 0.0</pose></waypoint>
+          <waypoint><time>56.0</time><pose>19.5 -0.45 0 0 0 0.0</pose></waypoint>
+        </trajectory>
+      </script>
+    </actor>
+
+    <actor name="doorway_student_3">
+      <skin>
+        <filename>file://media/models/walk.dae</filename>
+        <scale>1.0</scale>
+      </skin>
+      <animation name="walking">
+        <filename>file://media/models/walk.dae</filename>
+        <scale>1.0</scale>
+        <interpolate_x>true</interpolate_x>
+      </animation>
+      <script>
+        <loop>true</loop>
+        <delay_start>0.5</delay_start>
+        <auto_start>true</auto_start>
+        <trajectory id="0" type="walking">
+          <waypoint><time>0.0</time><pose>9.0 -4.6 0 0 0 1.5708</pose></waypoint>
+          <waypoint><time>8.5</time><pose>9.0 0.85 0 0 0 1.5708</pose></waypoint>
+          <waypoint><time>16.0</time><pose>4.0 0.85 0 0 0 3.1416</pose></waypoint>
+          <waypoint><time>17.5</time><pose>4.0 0.85 0 0 0 0.0</pose></waypoint>
+          <waypoint><time>25.0</time><pose>9.0 0.85 0 0 0 -1.5708</pose></waypoint>
+          <waypoint><time>33.5</time><pose>9.0 -4.6 0 0 0 -1.5708</pose></waypoint>
+          <waypoint><time>35.0</time><pose>9.0 -4.6 0 0 0 1.5708</pose></waypoint>
+        </trajectory>
+      </script>
+    </actor>
+
     <gui fullscreen="0">
       <camera name="user_camera">
         <pose>10.0 -14.0 16.0 0.0 0.82 1.57</pose>
@@ -153,4 +288,3 @@
     </gui>
   </world>
 </sdf>
-

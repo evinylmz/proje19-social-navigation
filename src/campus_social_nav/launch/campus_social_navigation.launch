@@ -5,7 +5,8 @@
   <arg name="launch_gazebo" default="true"/>
   <arg name="launch_move_base" default="true"/>
   <arg name="launch_rviz" default="true"/>
-  <arg name="use_builtin_crowd" default="true" doc="Use built-in campus_crowd_sim_node (set false if running external pedsim_ros)"/>
+  <arg name="use_builtin_crowd" default="true" doc="Use built-in campus_crowd_sim_node (set false when using sensor detector on Gazebo actors)"/>
+  <arg name="use_sensor_detector" default="false" doc="Enable YOLOv8 / OpenCV RGB-D + LiDAR sensor human detector node"/>
   <arg name="use_custom_urdf" default="true" doc="Spawn custom campus_service_robot.urdf (true) or turtlebot3 (false)"/>
   <arg name="gui" default="true"/>
   <arg name="model" default="waffle_pi"/>
@@ -54,6 +55,13 @@
     <node pkg="campus_social_nav" type="campus_crowd_sim_node.py" name="campus_crowd_sim_node" output="screen">
       <param name="scenario" value="$(arg scenario)"/>
       <param name="rate" value="20.0"/>
+    </node>
+  </group>
+
+  <!-- 4b. IP-2: Optional Real Sensor Detector (YOLOv8 / OpenCV RGB-D + LiDAR Fusion) -->
+  <group if="$(arg use_sensor_detector)">
+    <node pkg="campus_social_nav" type="rgbd_human_detector_node.py" name="rgbd_human_detector_node" output="screen">
+      <param name="confidence_threshold" value="0.45"/>
     </node>
   </group>
 

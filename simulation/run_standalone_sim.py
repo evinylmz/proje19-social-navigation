@@ -21,9 +21,12 @@ Outputs:
   - results/plots/tradeoff_comparison.svg
 """
 
+import argparse
 import csv
 import math
 import os
+import random
+import statistics
 import sys
 import time
 
@@ -286,8 +289,14 @@ def choose_local_planner_velocity(
     return cand_v * math.cos(cand_yaw), cand_v * math.sin(cand_yaw), cand_yaw
 
 
-def run_single_episode(scenario_name, mode_name, dt=0.1, max_steps=650):
+def run_single_episode(scenario_name, mode_name, dt=0.1, max_steps=650, seed=None):
     start_pose, init_tasks, opt_len, sim_humans, urgent_step = build_scenario(scenario_name)
+    if seed is not None and seed > 0:
+        rng = random.Random(1000 + seed)
+        for h in sim_humans:
+            h["x"] += rng.uniform(-0.14, 0.14)
+            if h["speed_des"] > 0.05:
+                h["speed_des"] *= rng.uniform(0.92, 1.08)
     rx, ry, ryaw = start_pose
     rvx, rvy = 0.0, 0.0
 
@@ -512,6 +521,10 @@ def write_tradeoff_svg(svg_path, summaries):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--seeds", type=int, default=5, help="Monte Carlo trials per (scenario, mode)")
+    args = parser.parse_args()
+
     scenarios = [
         "S1_corridor_crowd",
         "S2_student_groups",
@@ -521,6 +534,7 @@ def main():
     modes = ["geometric_baseline", "rvo_orca", "isotropic_proxemics", "social"]
 
     summaries = []
+    stats_rows = []
     traces = {}
 
     print("=" * 88)
@@ -529,17 +543,41 @@ def main():
 
     for scen in scenarios:
         for mode in modes:
-            summary, r_traj, h_trajs = run_single_episode(scen, mode)
-            summaries.append(summary)
-            traces[(scen, mode)] = (summary, r_traj, h_trajs)
+            seed_runs = []
+            for s_idx in range(max(1, args.seeds)):
+                summary, r_traj, h_trajs = run_single_episode(scen, mode, seed=s_idx)
+                seed_runs.append(summary)
+                if s_idx == 0:
+                    summaries.append(summary)
+                    traces[(scen, mode)] = (summary, r_traj, h_trajs)
+
+            t_vals = [r["time_to_goal_s"] for r in seed_runs]
+            d_vals = [r["min_human_dist_m"] for r in seed_runs]
+            i_vals = [r["intimate_violation_s"] for r in seed_runs]
+            p_vals = [r["personal_violation_s"] for r in seed_runs]
+            g_vals = [r["group_intrusions"] for r in seed_runs]
+
+            stats_rows.append({
+                "scenario": scen,
+                "mode": mode,
+                "trials": len(seed_runs),
+                "time_mean_s": round(statistics.mean(t_vals), 2),
+                "time_std_s": round(statistics.pstdev(t_vals), 2),
+                "dmin_mean_m": round(statistics.mean(d_vals), 3),
+                "dmin_std_m": round(statistics.pstdev(d_vals), 3),
+                "intimate_mean_s": round(statistics.mean(i_vals), 2),
+                "intimate_std_s": round(statistics.pstdev(i_vals), 2),
+                "personal_mean_s": round(statistics.mean(p_vals), 2),
+                "group_intrusions_mean": round(statistics.mean(g_vals), 2),
+            })
+
+            summary = summaries[-1]
             print(
                 f"[{scen:18s} | {mode:19s}] "
-                f"T={summary['time_to_goal_s']:5.1f}s | "
-                f"Eff={summary['path_efficiency']:.2f} | "
-                f"d_min={summary['min_human_dist_m']:.2f}m | "
-                f"Intim={summary['intimate_violation_s']:4.1f}s | "
-                f"Pers={summary['personal_violation_s']:4.1f}s | "
-                f"Grp={summary['group_intrusions']}"
+                f"T={stats_rows[-1]['time_mean_s']:5.1f}±{stats_rows[-1]['time_std_s']:.2f}s | "
+                f"d_min={stats_rows[-1]['dmin_mean_m']:.2f}m | "
+                f"Intim={stats_rows[-1]['intimate_mean_s']:4.2f}s | "
+                f"Grp={stats_rows[-1]['group_intrusions_mean']:.1f}"
             )
 
     results_dir = os.path.join(REPO_ROOT, "results")
@@ -555,12 +593,19 @@ def main():
             out.update(row)
             writer.writerow(out)
 
+    stats_csv = os.path.join(results_dir, "experiment_summary_stats.csv")
+    with open(stats_csv, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=list(stats_rows[0].keys()))
+        writer.writeheader()
+        writer.writerows(stats_rows)
+
     traj_svg = os.path.join(results_dir, "plots", "scenario_trajectories.svg")
     trade_svg = os.path.join(results_dir, "plots", "tradeoff_comparison.svg")
     write_trajectories_svg(traj_svg, traces)
     write_tradeoff_svg(trade_svg, summaries)
     print("-" * 88)
     print("Saved CSV   ->", csv_path)
+    print("Saved Stats ->", stats_csv)
     print("Saved Plot1 ->", traj_svg)
     print("Saved Plot2 ->", trade_svg)
 

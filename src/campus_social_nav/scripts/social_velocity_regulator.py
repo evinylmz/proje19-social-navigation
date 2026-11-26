@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-IP-3: Proxemics Social Costmap Publisher & Social Velocity Regulator (ROS Noetic)
-Publishes local OccupancyGrid social cost layer (Asymmetric Gaussian + F-Formation)
-and regulates /cmd_vel near humans.
+IP-3: Proxemics Social Costmap, PointCloud2 move_base Obstacle Bridge & Velocity Regulator
+1) Publishes `/campus_robot/social_costmap` (OccupancyGrid for RViz)
+2) Publishes `/campus_robot/social_cost_cloud` (PointCloud2 consumed directly by move_base
+   global_costmap & local_costmap so TEB/GlobalPlanner natively detours around Asymmetric
+   Gaussian personal spaces and F-formation group o-spaces in 3D Gazebo!)
+3) Scales `/cmd_vel` smoothly inside personal space or rear approaches.
 """
 
 import math
 import os
+import struct
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
@@ -15,6 +19,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 import rospy
 from geometry_msgs.msg import PoseArray, Twist
 from nav_msgs.msg import OccupancyGrid, Odometry
+from sensor_msgs.msg import PointCloud2, PointField
 
 from campus_social_nav_core.proxemics import (
     compute_social_velocity_scale,
@@ -25,6 +30,29 @@ from campus_social_nav_core.tracking import detect_f_formations
 
 def quat_to_yaw(q):
     return math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))
+
+
+def pack_xyz_pointcloud2(points_xyz, frame_id, stamp):
+    """Creates a sensor_msgs/PointCloud2 message from a list of (x, y, z) tuples."""
+    msg = PointCloud2()
+    msg.header.stamp = stamp
+    msg.header.frame_id = frame_id
+    msg.height = 1
+    msg.width = len(points_xyz)
+    msg.fields = [
+        PointField(name="x", offset=0, datatype=PointField.FLOAT32, count=1),
+        PointField(name="y", offset=4, datatype=PointField.FLOAT32, count=1),
+        PointField(name="z", offset=8, datatype=PointField.FLOAT32, count=1),
+    ]
+    msg.is_bigendian = False
+    msg.point_step = 12
+    msg.row_step = 12 * len(points_xyz)
+    msg.is_dense = True
+    buf = bytearray()
+    for x, y, z in points_xyz:
+        buf.extend(struct.pack("<fff", float(x), float(y), float(z)))
+    msg.data = bytes(buf)
+    return msg
 
 
 class SocialVelocityAndCostmapNode:
@@ -48,8 +76,11 @@ class SocialVelocityAndCostmapNode:
         self.costmap_pub = rospy.Publisher(
             "/campus_robot/social_costmap", OccupancyGrid, queue_size=2
         )
-        self.timer = rospy.Timer(rospy.Duration(0.25), self.publish_local_social_grid)
-        rospy.loginfo("[SocialVelocityRegulator] Active in '%s' mode.", self.mode)
+        self.cloud_pub = rospy.Publisher(
+            "/campus_robot/social_cost_cloud", PointCloud2, queue_size=2
+        )
+        self.timer = rospy.Timer(rospy.Duration(0.20), self.publish_social_layers)
+        rospy.loginfo("[SocialVelocityRegulator] Active in '%s' mode (PointCloud2 bridge ON).", self.mode)
 
     def odom_cb(self, msg):
         p = msg.pose.pose.position
@@ -71,8 +102,8 @@ class SocialVelocityAndCostmapNode:
             })
         self.tracked_humans = humans
 
-    def publish_local_social_grid(self, _event):
-        # 8m x 8m rolling window around robot at 0.20m resolution
+    def publish_social_layers(self, _event):
+        now = rospy.Time.now()
         res = 0.20
         cells = 40
         rx, ry, _ = self.robot_pose
@@ -81,7 +112,7 @@ class SocialVelocityAndCostmapNode:
         groups = detect_f_formations(self.tracked_humans)
 
         grid = OccupancyGrid()
-        grid.header.stamp = rospy.Time.now()
+        grid.header.stamp = now
         grid.header.frame_id = "map"
         grid.info.resolution = res
         grid.info.width = cells
@@ -91,14 +122,21 @@ class SocialVelocityAndCostmapNode:
         grid.info.origin.orientation.w = 1.0
 
         data = []
+        cloud_pts = []
         for r in range(cells):
             py = origin_y + (r + 0.5) * res
             for c in range(cells):
                 px = origin_x + (c + 0.5) * res
                 sc = total_social_cost(px, py, self.tracked_humans, groups, mode=self.mode)
                 data.append(min(100, int(round(85.0 * sc))))
+                # Inject high-discomfort social contours (intimate + group o-space core) into move_base costmap
+                # while keeping the robot's own footprint clear so it never self-traps
+                if sc >= 0.72 and math.hypot(px - rx, py - ry) > 0.42:
+                    cloud_pts.append((px, py, 0.25))
+
         grid.data = data
         self.costmap_pub.publish(grid)
+        self.cloud_pub.publish(pack_xyz_pointcloud2(cloud_pts, "map", now))
 
     def cmd_callback(self, twist_msg):
         if self.mode == "geometric_baseline":

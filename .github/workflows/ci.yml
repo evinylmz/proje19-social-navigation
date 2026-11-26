@@ -25,5 +25,5 @@ jobs:
         run: python -m unittest discover -s tests -v
 
       - name: Verify 4-strategy x 4-scenario benchmark execution
-        run: python simulation/run_standalone_sim.py
+        run: python simulation/run_standalone_sim.py --seeds 2
 

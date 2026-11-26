@@ -26,7 +26,11 @@ from campus_social_nav_core.proxemics import (
     total_social_cost,
 )
 from campus_social_nav_core.rvo import compute_rvo_velocity
-from campus_social_nav_core.tracking import MultiHumanTracker, detect_f_formations
+from campus_social_nav_core.tracking import (
+    MultiHumanTracker,
+    detect_f_formations,
+    extract_lidar_person_clusters,
+)
 
 
 class TestSocialNavigationCore(unittest.TestCase):
@@ -108,6 +112,25 @@ class TestSocialNavigationCore(unittest.TestCase):
         )
         self.assertGreater(vx, 0.1)
         self.assertGreater(abs(vy), 0.05)
+
+    def test_lidar_person_clustering_accepts_person_rejects_wall(self):
+        # 180 rays over [-pi/2, pi/2]
+        n = 180
+        amin = -math.pi / 2.0
+        ainc = math.pi / n
+        ranges = [float("inf")] * n
+        # Person cylinder (~0.32m wide) at x=2.5m, y=0.0m (angles near 0 -> indices 87..93)
+        for idx in range(87, 94):
+            ranges[idx] = 2.5
+        # Long flat wall (>2.0m wide) at indices 15..55
+        for idx in range(15, 56):
+            ang = amin + idx * ainc
+            ranges[idx] = 1.8 / max(0.2, abs(math.sin(ang)))
+
+        clusters = extract_lidar_person_clusters(ranges, amin, ainc)
+        self.assertEqual(len(clusters), 1)
+        self.assertAlmostEqual(clusters[0][0], 2.5, delta=0.15)
+        self.assertAlmostEqual(clusters[0][1], 0.0, delta=0.15)
 
 
 if __name__ == "__main__":
