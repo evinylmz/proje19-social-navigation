@@ -84,7 +84,7 @@ Bu çalışma, **sosyal açıdan kabul edilebilir ve konforlu hareket** ile **za
 
 | Bileşen | Kullanılan Yöntem / Algoritma | Rolü ve Çıktısı |
 | :--- | :--- | :--- |
-| **Human Detection & Tracking** | 2D LiDAR Kümeleme + RGB-D / Simülasyon Algılayıcı Füzyonu & **Kalman Filtresi (KF)** | İnsanların anlık konum $(x, y)$, hız $(v_x, v_y)$ ve yönelim $(\theta)$ durum vektörlerinin gürültüden arındırılarak takip edilmesi. |
+| **Human Detection & Tracking** | **YOLOv8 / OpenCV RGB-D** + 2D LiDAR Füzyonu & **Kalman Filtresi (KF)** | Klasik `leg_detector`'ın dar/kalabalık koridorlardaki hata payını aşmak için görsel-derinlik tespiti ve Kalman Filtresi ile insan konum $(x, y)$, hız $(v_x, v_y)$ ve yönelim $(\theta)$ takibi. |
 | **Human Motion Prediction** | **Sosyal Kuvvet Modeli (SFM)** *(Helbing & Molnár)* tabanlı ileri yönlü yörünge projeksiyonu | İnsan-insan, insan-duvar ve insan-robot itici kuvvetlerini hesaba katarak $T_p = 3.0\text{ s}$ ufukta olası insan yörüngelerinin tahmini. |
 | **Intent Inference** | **Bayesyen Niyet Çıkarımı (Bayesian Intent Filter)** | Hız değişimi, yönelim ve kapı/grup yakınlığına göre insan durumunun `{Yürüyor, Duruyor/Sohbet, Kapıdan Geçecek, Robota Yol Veriyor}` sınıflarına olasılıksal atanması. |
 | **Proxemics & Social Cost Map** | **Asimetrik Gaussian Kişisel Alan** *(Kirby et al.)* + **F-Formation Grup Alanı** | Yürüyen insanın önünde hızla orantılı uzayan eliptik maliyet alanı ve sohbet gruplarının merkezini kapatan sosyal maliyet katmanı (`costmap_2d`). |
@@ -111,7 +111,7 @@ Proje tasarımında deterministik kabullerin sınırları ve literatürdeki alte
 | :--- | :--- | :--- | :--- |
 | **Klasik Geometrik DWA** | Hızlı, kararlı, düşük işlem yükü | İnsanları statik/basit engel görür, sosyal normları ihlal eder | **Baseline (Karşılaştırma Bazı)** |
 | **ORCA / RVO** | Çoklu ajanlarda çarpışmasız simetrik kaçınma | İnsanın da robotla aynı matematiksel kurala göre %50 kaçınma yapacağını varsayar; dalgın öğrencilerde güvensizdir | Değerlendirilen alternatif |
-| **DRL (Deep RL Social Nav)** | Uçtan uca öğrenilmiş politikalar | Açıklanabilirliği düşük, sim-to-real ve güvenlik garantisi zayıf | Kapsam dışı bırakıldı |
+| **DRL (Deep RL Social Nav)** | Uçtan uca öğrenilmiş politikalar | Yüksek eğitim maliyeti, açıklanabilirliği düşük; buna karşın Social Costmap yapısı Ubuntu 20.04 / RTX 3050 donanımında gerçek zamanlı ve deterministik güvenlik sınırıyla çalışır | Kapsam dışı bırakıldı |
 | **Social Costmap + Tahminli TEB + Hız Regülasyonu** | Açıklanabilir Proxemics katmanı, yumuşak yörünge deformasyonu, deterministik güvenlik sınırı | Kalabalıkta aşırı muhafazakâr parametre seçilirse *robot donması* yaşanabilir (BT ile çözülür) | **Seçilen Ana Yöntem** |
 
 ### 4. Görev Planlama: Sonlu Durum Makinesi (FSM) vs. Behavior Tree (BT)
@@ -313,8 +313,8 @@ Deneyler 4 temel kampüs senaryosunda (`S1`: Ders Çıkışı Kalabalık Koridor
 
 | TARİH | YAPILAN ÇALIŞMA | MEVCUT DURUM / SORUN | SONRAKİ ADIM |
 | :---: | :--- | :--- | :--- |
-| `2026-11-26` | Proje konusu belirlendi, 5 kişilik iş paketleri tanımlandı, ROS Noetic + Gazebo sistem mimarisi ve GitHub repository iskeleti oluşturuldu. | Depo düzeni, temel paket yapılandırması ve literatür çerçevesi hazır. | Kampüs koridoru Gazebo dünyasının oluşturulması ve çekirdek algoritmaların kodlanması. |
-| `2026-11-26` | `campus_corridor.world`, 2B PGM haritası, Kalman takip, SFM + Bayesyen niyet çıkarımı, Asimetrik Gaussian/F-formation maliyet katmanı ve Behavior Tree kodlandı; S1–S4 karşılaştırma deneyleri çalıştırıldı. | M1, M2 ve M3 stratejileri 4 senaryoda doğrulandı (`experiment_summary.csv` ve yörünge/trade-off SVG grafikleri üretildi); M3 tüm mahrem alan ve grup ihlallerini sıfırladı. | Etkileşimli canlı simülatör, RViz/move_base entegrasyonu ve teknik raporun tamamlanması. |
+| `2026-11-11` | Proje konusu (`Konu 19`) seçimi, Grup `G03` kaydı ve ilk GitHub repo kurulumu. | İskelet dosya yapısı ve ilk `README.md` taslağı oluşturuldu. | Gazebo'da kampüs koridor ortamının ve robot modelinin ayağa kaldırılması. |
+| `2026-11-26` | 5 kişilik iş paketleri netleştirildi; `campus_corridor.world`, 2B PGM haritası, Kalman takip, SFM + Bayesyen niyet çıkarımı, Asimetrik Gaussian/F-formation maliyet katmanı ve Behavior Tree kodlandı. | M1 (DWA), M2 (RVO/ORCA), M3 (İzotropik) ve M4 (Sosyal Nav + BT) stratejileri S1–S4 senaryolarında doğrulandı; `experiment_summary.csv` ve SVG grafikleri üretildi. | Özgün robot URDF modeli, tork/devrilme hesapları ve canlı etkileşimli simülatörün tamamlanması. |
 | `2026-11-26` | ROS Noetic dahili kalabalık simülatörü (`campus_crowd_sim_node.py`), `move_base` + RViz konfigürasyonu, HTML5 canlı etkileşimli simülatör, birim testleri ve teknik rapor (`docs/project_report.md`) eklendi. | Tüm çekirdek modüller birim testlerinden geçti; hem ROS Noetic + Gazebo hem de bağımsız görsel simülasyon katmanı çalışır durumda. | Özgün robot URDF modeli, tork/devrilme hesapları ve RVO/ORCA karşılaştırmasının eklenmesi. |
 | `2026-11-26` | Özgün `campus_service_robot.urdf` modeli, mekanik/kinematik/devrilme analizi (`robot_design_specs.md`), `RVO/ORCA` alternatif planlayıcısı, GitHub CI akışı ve 5 kişilik sunum planı tamamlandı. | 4 strateji × 4 senaryo (16 koşum) karşılaştırma tablosu ve 7 birim testi başarıyla doğrulandı. | Grup üyelerinin kimlik/CV dosyalarının eklenip GitHub deposuna push edilmesi. |
 
