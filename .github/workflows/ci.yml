@@ -1,0 +1,29 @@
+name: Social Navigation CI
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  verify-algorithms-and-sim:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.8 (ROS Noetic target version)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.8"
+
+      - name: Compile-check all ROS nodes and simulation scripts
+        run: python -m compileall src simulation tests
+
+      - name: Run core social navigation unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Verify 4-strategy x 4-scenario benchmark execution
+        run: python simulation/run_standalone_sim.py
+

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- PedSim Scenario: Campus Corridor with Student Groups & Narrow Doorway -->
+<scenario>
+  <!-- Main Campus Corridor Walls (22m x 4m corridor + side room with narrow 1.1m door) -->
+  <obstacle x1="-2.0" y1="2.0" x2="22.0" y2="2.0"/>
+  <obstacle x1="-2.0" y1="-2.0" x2="8.45" y2="-2.0"/>
+  <obstacle x1="9.55" y1="-2.0" x2="22.0" y2="-2.0"/>
+  <!-- Narrow Doorway into Dean's Office / Classroom at x=[8.45, 9.55] -->
+  <obstacle x1="6.0" y1="-2.0" x2="6.0" y2="-6.0"/>
+  <obstacle x1="12.0" y1="-2.0" x2="12.0" y2="-6.0"/>
+  <obstacle x1="6.0" y1="-6.0" x2="12.0" y2="-6.0"/>
+
+  <!-- Waypoints -->
+  <waypoint id="corridor_west" x="0.0" y="0.0" r="1.0"/>
+  <waypoint id="corridor_east" x="20.0" y="0.0" r="1.0"/>
+  <waypoint id="classroom_inside" x="9.0" y="-4.5" r="0.8"/>
+  <waypoint id="bulletin_board" x="13.5" y="1.0" r="0.6"/>
+
+  <!-- Walking Students (Class Change Crowd) -->
+  <agent x="19.0" y="0.6" n="3" dx="1.0" dy="0.8" type="0">
+    <addwaypoint id="corridor_west"/>
+    <addwaypoint id="corridor_east"/>
+  </agent>
+
+  <!-- Student Crossing Narrow Doorway -->
+  <agent x="9.0" y="-4.2" n="1" dx="0.2" dy="0.2" type="0">
+    <addwaypoint id="classroom_inside"/>
+    <addwaypoint id="corridor_west"/>
+  </agent>
+
+  <!-- Stationary / Chatting Student Group (F-Formation near Bulletin Board) -->
+  <agent x="13.2" y="0.8" n="2" dx="0.5" dy="0.5" type="1">
+    <addwaypoint id="bulletin_board"/>
+  </agent>
+</scenario>
+

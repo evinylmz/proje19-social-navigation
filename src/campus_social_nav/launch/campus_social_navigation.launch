@@ -1,0 +1,95 @@
+<launch>
+  <!-- Campus Social Navigation Full Stack Launch (ROS Noetic + Gazebo 11 + move_base + RViz) -->
+  <arg name="scenario" default="S1_corridor_crowd" doc="S1_corridor_crowd | S2_student_groups | S3_narrow_doorway | S4_dynamic_replan"/>
+  <arg name="mode" default="social" doc="geometric_baseline | isotropic_proxemics | social"/>
+  <arg name="launch_gazebo" default="true"/>
+  <arg name="launch_move_base" default="true"/>
+  <arg name="launch_rviz" default="true"/>
+  <arg name="use_builtin_crowd" default="true" doc="Use built-in campus_crowd_sim_node (set false if running external pedsim_ros)"/>
+  <arg name="use_custom_urdf" default="true" doc="Spawn custom campus_service_robot.urdf (true) or turtlebot3 (false)"/>
+  <arg name="gui" default="true"/>
+  <arg name="model" default="waffle_pi"/>
+
+  <!-- 1. Gazebo Campus Corridor World + Robot Spawn -->
+  <group if="$(arg launch_gazebo)">
+    <include file="$(find gazebo_ros)/launch/empty_world.launch">
+      <arg name="world_name" value="$(find campus_social_nav)/../../simulation/worlds/campus_corridor.world"/>
+      <arg name="paused" value="false"/>
+      <arg name="use_sim_time" value="true"/>
+      <arg name="gui" value="$(arg gui)"/>
+    </include>
+
+    <param if="$(arg use_custom_urdf)" name="robot_description"
+           textfile="$(find campus_social_nav)/../../simulation/models/campus_service_robot.urdf"/>
+    <param unless="$(arg use_custom_urdf)" name="robot_description"
+           command="$(find xacro)/xacro --inorder $(find turtlebot3_description)/urdf/turtlebot3_$(arg model).urdf.xacro"/>
+
+    <node pkg="robot_state_publisher" type="robot_state_publisher" name="robot_state_publisher"/>
+    <node pkg="gazebo_ros" type="spawn_model" name="spawn_urdf"
+          args="-urdf -model campus_service_robot -x 0.0 -y 0.0 -z 0.02 -param robot_description" />
+  </group>
+
+  <!-- 2. Static 2D Campus Map Server & Static map->odom Fallback TF -->
+  <node pkg="map_server" type="map_server" name="map_server"
+        args="$(find campus_social_nav)/../../assets/maps/campus_map.yaml" output="screen"/>
+  <node pkg="tf2_ros" type="static_transform_publisher" name="map_to_odom_broadcaster"
+        args="0 0 0 0 0 0 map odom"/>
+
+  <!-- 3. ROS Navigation Stack (move_base with TEB in social mode, DWA in geometric_baseline) -->
+  <group if="$(arg launch_move_base)">
+    <node pkg="move_base" type="move_base" respawn="false" name="move_base" output="screen">
+      <param name="base_local_planner" value="teb_local_planner/TebLocalPlannerROS" if="$(eval arg('mode') != 'geometric_baseline')"/>
+      <param name="base_local_planner" value="dwa_local_planner/DWAPlannerROS" if="$(eval arg('mode') == 'geometric_baseline')"/>
+      <rosparam file="$(find campus_social_nav)/../../simulation/config/costmap_common_params.yaml" command="load" ns="global_costmap"/>
+      <rosparam file="$(find campus_social_nav)/../../simulation/config/costmap_common_params.yaml" command="load" ns="local_costmap"/>
+      <rosparam file="$(find campus_social_nav)/../../simulation/config/costmap_common_params.yaml" command="load"/>
+      <rosparam file="$(find campus_social_nav)/../../simulation/config/move_base_params.yaml" command="load"/>
+      <rosparam file="$(find campus_social_nav)/../../simulation/config/social_costmap_params.yaml" command="load"/>
+      <remap from="cmd_vel" to="/move_base/cmd_vel"/>
+    </node>
+  </group>
+
+  <!-- 4. IP-1: Built-in Campus Crowd Simulator -->
+  <group if="$(arg use_builtin_crowd)">
+    <node pkg="campus_social_nav" type="campus_crowd_sim_node.py" name="campus_crowd_sim_node" output="screen">
+      <param name="scenario" value="$(arg scenario)"/>
+      <param name="rate" value="20.0"/>
+    </node>
+  </group>
+
+  <!-- 5. IP-2: Human Detection & Intent Prediction -->
+  <node pkg="campus_social_nav" type="human_tracker_node.py" name="human_tracker_node" output="screen">
+    <param name="publish_rate" value="10.0"/>
+    <param name="group_distance_threshold" value="1.8"/>
+  </node>
+
+  <node pkg="campus_social_nav" type="intent_predictor_node.py" name="intent_predictor_node" output="screen">
+    <param name="prediction_horizon_sec" value="3.0"/>
+    <param name="dt" value="0.2"/>
+  </node>
+
+  <!-- 6. IP-3: Social Costmap & Velocity Regulator -->
+  <node pkg="campus_social_nav" type="social_velocity_regulator.py" name="social_velocity_regulator" output="screen">
+    <param name="mode" value="$(arg mode)"/>
+    <param name="personal_radius" value="1.25"/>
+    <param name="intimate_radius" value="0.45"/>
+  </node>
+
+  <!-- 7. IP-4: Behavior Tree Task & HRI Manager -->
+  <node pkg="campus_social_nav" type="bt_task_manager.py" name="bt_task_manager" output="screen">
+    <param name="mode" value="$(arg mode)"/>
+  </node>
+
+  <!-- 8. IP-5: Quantitative Metrics Logger -->
+  <node pkg="campus_social_nav" type="metrics_evaluator_node.py" name="metrics_evaluator_node" output="screen">
+    <param name="scenario" value="$(arg scenario)"/>
+    <param name="mode" value="$(arg mode)"/>
+    <param name="output_dir" value="$(find campus_social_nav)/../../results"/>
+  </node>
+
+  <!-- 9. RViz Visualization -->
+  <group if="$(arg launch_rviz)">
+    <node pkg="rviz" type="rviz" name="rviz"
+          args="-d $(find campus_social_nav)/../../simulation/config/campus_social_nav.rviz"/>
+  </group>
+</launch>

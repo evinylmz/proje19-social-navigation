@@ -1,0 +1,33 @@
+# Proxemics & Social Navigation Costmap Configuration (ROS Noetic)
+# Hall (1966) zones: Intimate < 0.45m, Personal < 1.20m, Social < 3.60m
+
+social_navigation:
+  enabled: true
+  intimate_zone_radius: 0.45
+  personal_zone_radius: 1.20
+  asymmetric_gaussian:
+    amplitude: 220.0
+    sigma_front_base: 0.85
+    sigma_front_speed_gain: 0.60
+    sigma_back: 0.45
+    sigma_side: 0.55
+  group_interaction:
+    enable_f_formation_cost: true
+    max_group_member_distance: 1.60
+    o_space_cost_amplitude: 250.0
+  doorway_yielding:
+    narrow_passage_width_m: 1.30
+    wait_timeout_sec: 6.0
+
+teb_local_planner:
+  max_vel_x: 0.55
+  max_vel_x_backwards: 0.20
+  max_vel_theta: 0.90
+  acc_lim_x: 0.35
+  acc_lim_theta: 0.60
+  min_obstacle_dist: 0.35
+  inflation_dist: 0.80
+  weight_kinematics_forward_drive: 100.0
+  weight_optimaltime: 1.0
+  weight_obstacle: 50.0
+

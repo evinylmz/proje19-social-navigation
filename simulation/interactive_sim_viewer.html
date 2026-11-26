@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kampüs Hizmet Robotu — Canlı Sosyal Navigasyon & HRI Simülatörü</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --info: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 100vh;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 18px;
+    }
+    header h1 { font-size: 18px; font-weight: 700; }
+    header span { font-size: 13px; color: var(--muted); }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    select, button {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--info); }
+    button.urgent { background: #7f1d1d; border-color: #dc2626; font-weight: 600; }
+    button.urgent:hover { background: #991b1b; }
+    button.primary { background: #14532d; border-color: #22c55e; font-weight: 600; }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 14px;
+    }
+    @media (max-width: 1024px) { .main-grid { grid-template-columns: 1fr; } }
+    .canvas-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+      background: #f8fafc;
+      border-radius: 8px;
+      cursor: crosshair;
+    }
+    .hri-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0f172a;
+      border-left: 4px solid var(--accent);
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .card h2 {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(148,163,184,0.12);
+      font-size: 13px;
+    }
+    .metric-row:last-child { border-bottom: none; }
+    .bt-node {
+      padding: 6px 9px;
+      margin-bottom: 5px;
+      border-radius: 5px;
+      font-size: 12px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .bt-node.active {
+      border-color: var(--accent);
+      color: #dcfce7;
+      background: rgba(34, 197, 94, 0.16);
+      font-weight: 600;
+    }
+    .hint { font-size: 12px; color: var(--muted); line-height: 1.45; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Kampüs Binası Sosyal Farkındalıklı Hizmet Robotu — Canlı Simülasyon</h1>
+      <span>Proxemics · Sosyal Kuvvet Modeli (SFM) · F-Formation Grup Tespiti · Behavior Tree &amp; HRI</span>
+    </div>
+    <div class="controls">
+      <select id="scenarioSelect">
+        <option value="S1">S1: Ders Çıkışı Kalabalık Koridor</option>
+        <option value="S2">S2: Sohbet Eden Öğrenci Grupları (F-Formation)</option>
+        <option value="S3">S3: Dar Kapı (1.1m) Geçiş Önceliği</option>
+        <option value="S4">S4: Dinamik Acil Görev &amp; Yeniden Planlama</option>
+      </select>
+      <select id="modeSelect">
+        <option value="social">M4: Önerilen Sosyal Navigasyon (Tahmin + BT)</option>
+        <option value="isotropic">M3: İzotropik Kişisel Alan</option>
+        <option value="rvo">M2: RVO / ORCA (Karşılıklı Hız Engeli)</option>
+        <option value="geometric">M1: Geometrik Baseline (DWA)</option>
+      </select>
+      <button class="primary" id="resetBtn">Yeniden Başlat</button>
+      <button id="pauseBtn">Duraklat</button>
+    </div>
+  </header>
+
+  <div class="main-grid">
+    <div class="canvas-box">
+      <div class="hri-bar" id="hriBar">
+        <strong id="hriText">HRI Durumu: Görev başlatılıyor...</strong>
+        <span id="clickModeHint" style="color:#94a3b8;">İpucu: Koridora tıklayarak anlık sohbet eden öğrenci ekleyebilirsiniz</span>
+      </div>
+      <canvas id="simCanvas" width="980" height="500"></canvas>
+      <div class="controls">
+        <span class="hint" style="margin-right:6px;">Anlık Kullanıcı Komutları (Task Preemption):</span>
+        <button class="urgent" onclick="sendUrgent('robotics_lab')">Acil Evrak: Robotik Lab</button>
+        <button class="urgent" onclick="sendUrgent('dean_office')">Acil Evrak: Dekanlık (Dar Kapı)</button>
+        <button onclick="sendUrgent('east_hall')">Normal Görev: Doğu Koridoru</button>
+      </div>
+    </div>
+
+    <div class="side-panel">
+      <div class="card">
+        <h2>Behavior Tree Aktif Dalı</h2>
+        <div class="bt-node" id="btUrgent">1. UrgentPreemptionBranch (Acil Komut)</div>
+        <div class="bt-node" id="btYield">2. NarrowDoorwayYieldBranch (Kapı Önceliği)</div>
+        <div class="bt-node active" id="btDeliver">3. ActiveDeliveryBranch (Sosyal Navigasyon)</div>
+        <div class="bt-node" id="btIdle">4. IdleAtStation (Bekleme)</div>
+      </div>
+
+      <div class="card">
+        <h2>Canlı Konfor &amp; Verimlilik Metrikleri</h2>
+        <div class="metric-row"><span>Geçen Süre (T)</span><strong id="mTime">0.0 s</strong></div>
+        <div class="metric-row"><span>Robot Hızı (v)</span><strong id="mSpeed">0.00 m/s</strong></div>
+        <div class="metric-row"><span>Kat Edilen Yol</span><strong id="mPath">0.0 m</strong></div>
+        <div class="metric-row"><span>Min. İnsan Mesafesi (d_min)</span><strong id="mDmin">-</strong></div>
+        <div class="metric-row"><span>Mahrem İhlal (&lt;0.45m)</span><strong id="mIntim" style="color:#4ade80;">0.0 s</strong></div>
+        <div class="metric-row"><span>Kişisel Alan (&lt;1.20m)</span><strong id="mPers">0.0 s</strong></div>
+        <div class="metric-row"><span>Grup (F-Formation) İhlali</span><strong id="mGrp" style="color:#4ade80;">0</strong></div>
+      </div>
+
+      <div class="card">
+        <h2>Görsel Katman Açıklaması</h2>
+        <p class="hint">
+          • <b style="color:#22c55e;">Yeşil Robot:</b> Hizmet robotu ve izlediği yörünge<br/>
+          • <b style="color:#38bdf8;">Mavi Ajanlar &amp; Kesikli Çizgi:</b> Öğrenciler ve 2.5s SFM yörünge tahmini<br/>
+          • <b style="color:#fb923c;">Turuncu Elips / Çember:</b> Hıza duyarlı Asimetrik Gaussian kişisel alan &amp; F-formation grup <i>o-space</i> bölgesi
+        </p>
+      </div>
+    </div>
+  </div>
+
+<script>
+const canvas = document.getElementById("simCanvas");
+const ctx = canvas.getContext("2d");
+
+const WALLS = [
+  [-2.0, 2.0, 16.3, 2.0], [17.7, 2.0, 22.0, 2.0],
+  [-2.0, -2.0, 8.45, -2.0], [9.55, -2.0, 22.0, -2.0],
+  [-2.0, -2.0, -2.0, 2.0], [22.0, -2.0, 22.0, 2.0],
+  [6.0, -6.0, 6.0, -2.0], [12.0, -6.0, 12.0, -2.0], [6.0, -6.0, 12.0, -6.0],
+  [14.0, 2.0, 14.0, 6.0], [20.0, 2.0, 20.0, 6.0], [14.0, 6.0, 20.0, 6.0]
+];
+
+const LOCATIONS = {
+  student_affairs: { x: 4.0, y: 0.8, label: "Öğrenci İşleri" },
+  dean_office:     { x: 9.0, y: -4.3, label: "Dekanlık" },
+  robotics_lab:    { x: 17.0, y: 4.2, label: "Robotik Lab" },
+  east_hall:       { x: 19.5, y: -0.4, label: "Doğu Koridoru" }
+};
+
+let state = {};
+let paused = false;
+
+function worldToScreen(wx, wy) {
+  const xMin = -2.8, xMax = 22.8, yMin = -6.6, yMax = 6.6;
+  const sx = ((wx - xMin) / (xMax - xMin)) * canvas.width;
+  const sy = canvas.height - ((wy - yMin) / (yMax - yMin)) * canvas.height;
+  return [sx, sy];
+}
+function screenToWorld(sx, sy) {
+  const xMin = -2.8, xMax = 22.8, yMin = -6.6, yMax = 6.6;
+  return [
+    xMin + (sx / canvas.width) * (xMax - xMin),
+    yMin + ((canvas.height - sy) / canvas.height) * (yMax - yMin)
+  ];
+}
+
+function distToSeg(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const d2 = dx * dx + dy * dy;
+  const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / d2));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+function minWallDist(px, py) {
+  let m = 999;
+  for (const w of WALLS) m = Math.min(m, distToSeg(px, py, w[0], w[1], w[2], w[3]));
+  return m;
+}
+
+function initSim() {
+  const scen = document.getElementById("scenarioSelect").value;
+  const mode = document.getElementById("modeSelect").value;
+  let rx = 0.0, ry = 0.0, queue = ["east_hall"], humans = [], urgentAt = null;
+
+  if (scen === "S1") {
+    humans = [
+      { id: 1, x: 7.0, y: 0.08, vx: -0.60, vy: 0, yaw: Math.PI, gx: -1.0, gy: 0.08, spd: 0.60 },
+      { id: 2, x: 12.0, y: -0.20, vx: -0.62, vy: 0, yaw: Math.PI, gx: -1.0, gy: -0.20, spd: 0.62 },
+      { id: 3, x: 16.0, y: 0.15, vx: -0.58, vy: 0, yaw: Math.PI, gx: 2.0, gy: 0.15, spd: 0.58, stopAt: 8.5 }
+    ];
+  } else if (scen === "S2") {
+    ry = -0.30;
+    humans = [
+      { id: 1, x: 7.2, y: 0.35, vx: 0, vy: 0, yaw: -1.57, gx: null, gy: null, spd: 0 },
+      { id: 2, x: 7.2, y: -0.95, vx: 0, vy: 0, yaw: 1.57, gx: null, gy: null, spd: 0 },
+      { id: 3, x: 13.8, y: 0.95, vx: 0, vy: 0, yaw: -1.57, gx: null, gy: null, spd: 0 },
+      { id: 4, x: 13.8, y: -0.35, vx: 0, vy: 0, yaw: 1.57, gx: null, gy: null, spd: 0 }
+    ];
+  } else if (scen === "S3") {
+    rx = 6.2; ry = -0.9; queue = ["dean_office"];
+    humans = [
+      { id: 1, x: 9.02, y: -4.2, vx: 0, vy: 0.62, yaw: 1.57, gx: 9.02, gy: 0.95, spd: 0.62 },
+      { id: 2, x: 13.2, y: 0.5, vx: -0.55, vy: 0, yaw: Math.PI, gx: 2.0, gy: 0.5, spd: 0.55 }
+    ];
+  } else {
+    queue = ["east_hall"]; urgentAt = 5.0;
+    humans = [
+      { id: 1, x: 8.5, y: 0.58, vx: 0, vy: 0, yaw: -1.57, gx: null, gy: null, spd: 0 },
+      { id: 2, x: 8.5, y: -0.78, vx: 0, vy: 0, yaw: 1.57, gx: null, gy: null, spd: 0 },
+      { id: 3, x: 15.2, y: 0.2, vx: -0.55, vy: 0, yaw: Math.PI, gx: 2.0, gy: 0.2, spd: 0.55 }
+    ];
+  }
+
+  state = {
+    scen, mode, t: 0, rx, ry, ryaw: 0, rvx: 0, rvy: 0,
+    queue, activeTask: queue.shift(), urgentPending: null, urgentAt, urgentFired: false,
+    humans, groups: [], trace: [[rx, ry]], btBranch: "deliver",
+    hri: "GÖREV YÜRÜTÜLÜYOR", pathLen: 0, dMin: Infinity, intimSec: 0, persSec: 0, grpCount: 0, inGroups: new Set(), done: false
+  };
+}
+
+function sendUrgent(targetKey) {
+  if (!state) return;
+  state.done = false;
+  state.urgentPending = targetKey;
+}
+
+canvas.addEventListener("click", (ev) => {
+  const rect = canvas.getBoundingClientRect();
+  const sx = (ev.clientX - rect.left) * (canvas.width / rect.width);
+  const sy = (ev.clientY - rect.top) * (canvas.height / rect.height);
+  const [wx, wy] = screenToWorld(sx, sy);
+  if (minWallDist(wx, wy) > 0.45) {
+    const idBase = state.humans.length + 10;
+    state.humans.push({ id: idBase, x: wx, y: wy + 0.55, vx: 0, vy: 0, yaw: -1.57, gx: null, gy: null, spd: 0 });
+    state.humans.push({ id: idBase + 1, x: wx, y: wy - 0.55, vx: 0, vy: 0, yaw: 1.57, gx: null, gy: null, spd: 0 });
+  }
+});
+
+function detectGroups(humans) {
+  const stat = humans.filter(h => Math.hypot(h.vx, h.vy) < 0.22);
+  const used = new Set(), groups = [];
+  for (let i = 0; i < stat.length; i++) {
+    if (used.has(stat[i].id)) continue;
+    const cl = [stat[i]];
+    for (let j = 0; j < stat.length; j++) {
+      if (i !== j && !used.has(stat[j].id) && cl.some(m => Math.hypot(stat[j].x - m.x, stat[j].y - m.y) <= 1.8)) {
+        cl.push(stat[j]);
+      }
+    }
+    if (cl.length >= 2) {
+      const cx = cl.reduce((s, m) => s + m.x, 0) / cl.length;
+      const cy = cl.reduce((s, m) => s + m.y, 0) / cl.length;
+      const maxR = Math.max(...cl.map(m => Math.hypot(m.x - cx, m.y - cy)));
+      cl.forEach(m => used.add(m.id));
+      groups.push({ key: cl.map(m => m.id).join("-"), cx, cy, r: Math.max(0.65, maxR + 0.22) });
+    }
+  }
+  return groups;
+}
+
+function asymCost(px, py, h) {
+  const spd = Math.hypot(h.vx, h.vy);
+  const sf = 0.90 + 0.65 * spd, sb = 0.72, ss = 0.78;
+  const dx = px - h.x, dy = py - h.y;
+  const c = Math.cos(h.yaw), s = Math.sin(h.yaw);
+  const xl = c * dx + s * dy, yl = -s * dx + c * dy;
+  const sx = xl >= 0 ? sf : sb;
+  return Math.exp(-((xl * xl) / (2 * sx * sx) + (yl * yl) / (2 * ss * ss)));
+}
+
+function socialCostAt(px, py) {
+  if (state.mode === "geometric" || state.mode === "rvo") return 0;
+  let c = 0;
+  if (state.mode === "isotropic") {
+    for (const h of state.humans) {
+      const d2 = (px - h.x) ** 2 + (py - h.y) ** 2;
+      c = Math.max(c, Math.exp(-d2 / (2 * 0.92 * 0.92)));
+    }
+    return c;
+  }
+  for (const h of state.humans) {
+    c = Math.max(c, asymCost(px, py, h));
+    if (Math.hypot(h.vx, h.vy) > 0.15) {
+      const fh = { x: h.x + h.vx * 1.1, y: h.y + h.vy * 1.1, vx: h.vx, vy: h.vy, yaw: h.yaw };
+      c = Math.max(c, 0.72 * asymCost(px, py, fh));
+    }
+  }
+  for (const g of state.groups) {
+    const d2 = (px - g.cx) ** 2 + (py - g.cy) ** 2;
+    const sg = Math.max(0.55, 0.72 * g.r);
+    c = Math.max(c, 1.30 * Math.exp(-d2 / (2 * sg * sg)));
+  }
+  return c;
+}
+
+function subgoalFor(rx, ry, gx, gy) {
+  if (gy < -2.05 && ry >= -2.05) return Math.abs(rx - 9.0) > 0.35 ? [9.0, -1.20] : [9.0, -2.65];
+  if (gy > -1.95 && ry < -2.0)   return Math.abs(rx - 9.0) > 0.35 ? [9.0, -2.65] : [9.0, -1.10];
+  if (gy > 2.05 && ry <= 2.05)   return Math.abs(rx - 17.0) > 0.40 ? [17.0, 1.20] : [17.0, 2.75];
+  if (gy < 1.95 && ry > 2.0)     return Math.abs(rx - 17.0) > 0.40 ? [17.0, 2.75] : [17.0, 1.10];
+  return [gx, gy];
+}
+
+function stepSim(dt) {
+  if (paused || state.done) return;
+  state.t += dt;
+
+  if (state.urgentAt && !state.urgentFired && state.t >= state.urgentAt) {
+    state.urgentFired = true;
+    state.urgentPending = "robotics_lab";
+  }
+
+  for (const h of state.humans) {
+    if (h.stopAt && state.t >= h.stopAt) { h.gx = null; h.spd = 0; }
+    if (h.gx === null || h.spd <= 0.01) { h.vx *= 0.7; h.vy *= 0.7; continue; }
+    const dx = h.gx - h.x, dy = h.gy - h.y, d = Math.hypot(dx, dy);
+    if (d < 0.35) { h.vx = 0; h.vy = 0; h.gx = null; continue; }
+    let fx = ((h.spd * dx / d) - h.vx) / 0.5;
+    let fy = ((h.spd * dy / d) - h.vy) / 0.5;
+    const dr = Math.hypot(h.x - state.rx, h.y - state.ry);
+    if (dr > 0.05 && dr < 1.15) {
+      const rep = 1.3 * Math.exp((0.50 - dr) / 0.28);
+      fx += rep * (h.x - state.rx) / dr;
+      fy += rep * (h.y - state.ry) / dr;
+    }
+    h.vx += fx * dt; h.vy += fy * dt;
+    const nx = h.x + h.vx * dt, ny = h.y + h.vy * dt;
+    if (minWallDist(nx, ny) > 0.22) { h.x = nx; h.y = ny; }
+    if (Math.hypot(h.vx, h.vy) > 0.06) h.yaw = Math.atan2(h.vy, h.vx);
+  }
+
+  state.groups = detectGroups(state.humans);
+
+  // Behavior Tree Tick
+  let targetXY = null;
+  if (state.urgentPending) {
+    if (state.activeTask && state.activeTask !== state.urgentPending) state.queue.unshift(state.activeTask);
+    state.activeTask = state.urgentPending;
+    state.urgentPending = null;
+    state.btBranch = "urgent";
+    state.hri = "ACİL KOMUT ALINDI → Yeni Hedef: " + LOCATIONS[state.activeTask].label;
+  } else {
+    const doorConflict = state.mode === "social" && state.activeTask &&
+      Math.hypot(state.rx - 9.0, state.ry - (-2.0)) < 3.0 &&
+      (LOCATIONS[state.activeTask].y < -2.2 || state.ry < -2.2) &&
+      state.humans.some(h => Math.hypot(h.x - 9.0, h.y - (-2.0)) < 2.2 && Math.hypot(h.vx, h.vy) > 0.15);
+
+    if (doorConflict) {
+      state.btBranch = "yield";
+      targetXY = state.ry >= -1.8 ? [7.4, -1.0] : [7.6, -3.2];
+      state.hri = "GEÇİŞ ÖNCELİĞİ: Dar kapıda öğrenciye yol veriliyor (Lütfen geçiniz)";
+    } else if (state.activeTask) {
+      const loc = LOCATIONS[state.activeTask];
+      const dGoal = Math.hypot(loc.x - state.rx, loc.y - state.ry);
+      if (dGoal <= 0.45) {
+        state.activeTask = state.queue.length ? state.queue.shift() : null;
+      }
+      if (state.activeTask) {
+        state.btBranch = "deliver";
+        const curLoc = LOCATIONS[state.activeTask];
+        targetXY = [curLoc.x, curLoc.y];
+        state.hri = `TESLİMAT SÜRÜYOR → ${curLoc.label} (${Math.hypot(curLoc.x - state.rx, curLoc.y - state.ry).toFixed(1)}m)`;
+      } else {
+        state.btBranch = "idle";
+        state.done = true;
+        state.hri = "TÜM TESLİMAT GÖREVLERİ TAMAMLANDI ✓";
+      }
+    }
+  }
+
+  if (targetXY) {
+    const [gx, gy] = subgoalFor(state.rx, state.ry, targetXY[0], targetXY[1]);
+    if (state.btBranch === "yield" && Math.hypot(state.rx - gx, state.ry - gy) < 0.35) {
+      state.rvx *= 0.5; state.rvy *= 0.5;
+    } else {
+      const desAng = Math.atan2(gy - state.ry, gx - state.rx);
+      let herr = ((desAng - state.ryaw + Math.PI) % (2 * Math.PI));
+      if (herr < 0) herr += 2 * Math.PI;
+      herr -= Math.PI;
+
+      if (Math.abs(herr) > 1.35 && state.mode !== "rvo") {
+        state.ryaw += (herr > 0 ? 0.45 : -0.45);
+        state.rvx = 0.08 * Math.cos(state.ryaw);
+        state.rvy = 0.08 * Math.sin(state.ryaw);
+      } else if (state.mode === "rvo") {
+        const distG = Math.hypot(gx - state.rx, gy - state.ry);
+        const prefSpd = Math.min(0.88, Math.max(0.25, distG));
+        const vpx = prefSpd * (gx - state.rx) / Math.max(0.01, distG);
+        const vpy = prefSpd * (gy - state.ry) / Math.max(0.01, distG);
+        let bestC = Infinity, bvx = 0, bvy = 0;
+        for (let a = 0; a < 28; a++) {
+          const ang = a * (2 * Math.PI / 28);
+          for (const spd of [0.22, 0.48, 0.70, 0.88]) {
+            const vx = spd * Math.cos(ang), vy = spd * Math.sin(ang);
+            if (minWallDist(state.rx + vx * 0.4, state.ry + vy * 0.4) < 0.26 ||
+                minWallDist(state.rx + vx * 0.85, state.ry + vy * 0.85) < 0.26) continue;
+            let minTTC = Infinity, bad = false;
+            for (const h of state.humans) {
+              const px = h.x - state.rx, py = h.y - state.ry;
+              const rvx = vx - (0.5 * state.rvx + 0.5 * h.vx);
+              const rvy = vy - (0.5 * state.rvy + 0.5 * h.vy);
+              const aa = rvx * rvx + rvy * rvy;
+              if (aa < 1e-5) continue;
+              const bb = -2 * (px * rvx + py * rvy);
+              const cc = px * px + py * py - 0.58 * 0.58;
+              if (cc <= 0) { if (px * rvx + py * rvy > 0) minTTC = Math.min(minTTC, 0.08); continue; }
+              const disc = bb * bb - 4 * aa * cc;
+              if (disc >= 0) {
+                const th = (-bb - Math.sqrt(disc)) / (2 * aa);
+                if (th > 0 && th < 2.6) { minTTC = Math.min(minTTC, th); if (th < 0.35) bad = true; }
+              }
+            }
+            if (bad) continue;
+            const c = Math.hypot(vx - vpx, vy - vpy) + 0.18 * Math.hypot(vx - state.rvx, vy - state.rvy) + (minTTC < 2.6 ? 1.45 / Math.max(0.12, minTTC) : 0);
+            if (c < bestC) { bestC = c; bvx = vx; bvy = vy; }
+          }
+        }
+        state.rvx = 0.65 * state.rvx + 0.35 * bvx;
+        state.rvy = 0.65 * state.rvy + 0.35 * bvy;
+      } else {
+        let minSurf = Infinity;
+        for (const h of state.humans) minSurf = Math.min(minSurf, Math.max(0, Math.hypot(state.rx - h.x, state.ry - h.y) - 0.47));
+        let maxV = 0.90;
+        if (state.mode !== "geometric" && minSurf < 1.05) {
+          maxV *= Math.max(0.45, 0.55 + 0.45 * Math.max(0, minSurf - 0.45) / 0.60);
+        }
+
+        let bestScore = Infinity, bestV = 0, bestYaw = state.ryaw;
+        const curV = Math.hypot(state.rvx, state.rvy);
+        for (let i = -8; i <= 8; i++) {
+          const cyaw = desAng + i * 0.18;
+          let ydiff = Math.abs(((cyaw - state.ryaw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI);
+          if (ydiff > 1.55) continue;
+          for (const sf of [0.45, 0.75, 1.0]) {
+            const cv = maxV * sf;
+            let sx = state.rx, sy = state.ry, ok = true, accS = 0, maxS = 0;
+            for (let k = 1; k <= 9; k++) {
+              sx += cv * Math.cos(cyaw) * 0.25;
+              sy += cv * Math.sin(cyaw) * 0.25;
+              if (minWallDist(sx, sy) < 0.26) { ok = false; break; }
+              for (const h of state.humans) {
+                const ps = state.mode === "geometric" ? 0.20 : 0.90;
+                const hd = Math.hypot(sx - (h.x + h.vx * k * 0.25 * ps), sy - (h.y + h.vy * k * 0.25 * ps));
+                if (hd < (state.mode === "geometric" ? 0.50 : 0.62)) { ok = false; break; }
+              }
+              if (!ok) break;
+              const sc = socialCostAt(sx, sy);
+              accS += sc; maxS = Math.max(maxS, sc);
+            }
+            if (!ok) continue;
+            const sw = state.mode === "geometric" ? 0 : (state.mode === "isotropic" ? 7.5 : 11.5);
+            const score = 1.45 * Math.hypot(gx - sx, gy - sy) + sw * (0.55 * accS / 9 + 0.45 * maxS) + 0.2 * Math.abs(cv - curV) + 0.22 * ydiff;
+            if (score < bestScore) { bestScore = score; bestV = cv; bestYaw = cyaw; }
+          }
+        }
+        state.rvx = 0.65 * state.rvx + 0.35 * bestV * Math.cos(bestYaw);
+        state.rvy = 0.65 * state.rvy + 0.35 * bestV * Math.sin(bestYaw);
+      }
+    }
+    const ox = state.rx, oy = state.ry;
+    state.rx += state.rvx * dt;
+    state.ry += state.rvy * dt;
+    if (Math.hypot(state.rvx, state.rvy) > 0.04) state.ryaw = Math.atan2(state.rvy, state.rvx);
+    state.pathLen += Math.hypot(state.rx - ox, state.ry - oy);
+    state.trace.push([state.rx, state.ry]);
+
+    let nearSurf = Infinity;
+    for (const h of state.humans) nearSurf = Math.min(nearSurf, Math.max(0, Math.hypot(state.rx - h.x, state.ry - h.y) - 0.47));
+    state.dMin = Math.min(state.dMin, nearSurf);
+    if (nearSurf < 0.45) state.intimSec += dt;
+    else if (nearSurf < 1.20) state.persSec += dt;
+
+    const nowGrps = new Set();
+    for (const g of state.groups) {
+      if (Math.hypot(state.rx - g.cx, state.ry - g.cy) < g.r) {
+        nowGrps.add(g.key);
+        if (!state.inGroups.has(g.key)) state.grpCount += 1;
+      }
+    }
+    state.inGroups = nowGrps;
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Room labels
+  ctx.fillStyle = "#64748b";
+  ctx.font = "600 12px Segoe UI, sans-serif";
+  let [lx, ly] = worldToScreen(9.0, -5.3); ctx.fillText("DEKANLIK / SINIF (Dar Kapı 1.1m)", lx - 92, ly);
+  [lx, ly] = worldToScreen(17.0, 5.3); ctx.fillText("ROBOTİK LABORATUVARI", lx - 72, ly);
+  [lx, ly] = worldToScreen(19.5, -1.4); ctx.fillText("DOĞU KORİDORU", lx - 50, ly);
+
+  // Draw F-formation o-space rings
+  for (const g of state.groups) {
+    const [gx, gy] = worldToScreen(g.cx, g.cy);
+    const radPx = (g.r / 25.6) * canvas.width;
+    ctx.beginPath();
+    ctx.arc(gx, gy, radPx, 0, Math.PI * 2);
+    ctx.fillStyle = state.mode === "social" ? "rgba(249, 115, 22, 0.20)" : "rgba(148, 163, 184, 0.14)";
+    ctx.fill();
+    ctx.strokeStyle = "#f97316";
+    ctx.setLineDash([5, 4]);
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Draw Proxemics ellipses around humans
+  if (state.mode !== "geometric") {
+    for (const h of state.humans) {
+      const [hx, hy] = worldToScreen(h.x, h.y);
+      const spd = Math.hypot(h.vx, h.vy);
+      const rxPx = ((state.mode === "social" ? 1.15 + 0.65 * spd : 1.05) / 25.6) * canvas.width;
+      const ryPx = ((state.mode === "social" ? 0.85 : 1.05) / 13.2) * canvas.height;
+      ctx.save();
+      ctx.translate(hx, hy);
+      ctx.rotate(-h.yaw);
+      ctx.beginPath();
+      ctx.ellipse(state.mode === "social" ? rxPx * 0.18 : 0, 0, rxPx, ryPx, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(251, 146, 60, 0.16)";
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // Draw Campus Walls
+  ctx.strokeStyle = "#1e293b";
+  ctx.lineWidth = 4;
+  ctx.lineCap = "round";
+  for (const w of WALLS) {
+    const [x1, y1] = worldToScreen(w[0], w[1]);
+    const [x2, y2] = worldToScreen(w[2], w[3]);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+
+  // Active Goal Marker
+  if (state.activeTask) {
+    const loc = LOCATIONS[state.activeTask];
+    const [gx, gy] = worldToScreen(loc.x, loc.y);
+    ctx.beginPath(); ctx.arc(gx, gy, 10, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(34, 197, 94, 0.25)"; ctx.fill();
+    ctx.strokeStyle = "#16a34a"; ctx.lineWidth = 2.5; ctx.stroke();
+  }
+
+  // Robot Trace
+  if (state.trace.length > 1) {
+    ctx.beginPath();
+    state.trace.forEach(([tx, ty], idx) => {
+      const [sx, sy] = worldToScreen(tx, ty);
+      if (idx === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    });
+    ctx.strokeStyle = state.mode === "geometric" ? "#ef4444" : (state.mode === "rvo" ? "#7c3aed" : (state.mode === "isotropic" ? "#f59e0b" : "#16a34a"));
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+
+  // Humans + SFM Prediction Rays
+  for (const h of state.humans) {
+    const [hx, hy] = worldToScreen(h.x, h.y);
+    if (state.mode === "social" && Math.hypot(h.vx, h.vy) > 0.12) {
+      const [px, py] = worldToScreen(h.x + h.vx * 2.4, h.y + h.vy * 2.4);
+      ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(px, py);
+      ctx.strokeStyle = "#0284c7"; ctx.setLineDash([4, 4]); ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.beginPath(); ctx.arc(hx, hy, 9, 0, Math.PI * 2);
+    ctx.fillStyle = "#0284c7"; ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(hx, hy);
+    ctx.lineTo(hx + 14 * Math.cos(-h.yaw), hy + 14 * Math.sin(-h.yaw));
+    ctx.strokeStyle = "#0369a1"; ctx.lineWidth = 2.5; ctx.stroke();
+  }
+
+  // Robot Body
+  const [rx, ry] = worldToScreen(state.rx, state.ry);
+  ctx.beginPath(); ctx.arc(rx, ry, 10, 0, Math.PI * 2);
+  ctx.fillStyle = state.btBranch === "yield" ? "#f59e0b" : "#16a34a";
+  ctx.fill();
+  ctx.strokeStyle = "#052e16"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(rx, ry);
+  ctx.lineTo(rx + 15 * Math.cos(-state.ryaw), ry + 15 * Math.sin(-state.ryaw));
+  ctx.strokeStyle = "#052e16"; ctx.lineWidth = 2.5; ctx.stroke();
+
+  // UI Updates
+  document.getElementById("hriText").textContent = "HRI Durumu: " + state.hri;
+  document.getElementById("mTime").textContent = state.t.toFixed(1) + " s";
+  document.getElementById("mSpeed").textContent = Math.hypot(state.rvx, state.rvy).toFixed(2) + " m/s";
+  document.getElementById("mPath").textContent = state.pathLen.toFixed(1) + " m";
+  document.getElementById("mDmin").textContent = state.dMin < 99 ? state.dMin.toFixed(2) + " m" : "-";
+  const elIntim = document.getElementById("mIntim");
+  elIntim.textContent = state.intimSec.toFixed(1) + " s";
+  elIntim.style.color = state.intimSec > 0.05 ? "#ef4444" : "#4ade80";
+  document.getElementById("mPers").textContent = state.persSec.toFixed(1) + " s";
+  const elGrp = document.getElementById("mGrp");
+  elGrp.textContent = state.grpCount;
+  elGrp.style.color = state.grpCount > 0 ? "#ef4444" : "#4ade80";
+
+  ["urgent", "yield", "deliver", "idle"].forEach(k => {
+    const mapId = { urgent: "btUrgent", yield: "btYield", deliver: "btDeliver", idle: "btIdle" }[k];
+    document.getElementById(mapId).classList.toggle("active", state.btBranch === k);
+  });
+}
+
+document.getElementById("scenarioSelect").addEventListener("change", initSim);
+document.getElementById("modeSelect").addEventListener("change", initSim);
+document.getElementById("resetBtn").addEventListener("click", initSim);
+document.getElementById("pauseBtn").addEventListener("click", (e) => {
+  paused = !paused;
+  e.target.textContent = paused ? "Devam Et" : "Duraklat";
+});
+
+initSim();
+setInterval(() => { stepSim(0.08); draw(); }, 80);
+</script>
+</body>
+</html>
+

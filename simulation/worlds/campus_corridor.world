@@ -1,0 +1,156 @@
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="campus_corridor_world">
+    <include>
+      <uri>model://sun</uri>
+    </include>
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+
+    <physics type="ode">
+      <real_time_update_rate>1000.0</real_time_update_rate>
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1</real_time_factor>
+    </physics>
+
+    <!-- Campus Building Corridor & Rooms Structure
+         Main Corridor: x in [-2.0, 22.0], y in [-2.0, 2.0] (24m x 4m)
+         Dean's Office / Classroom (South): x in [6.0, 12.0], y in [-6.0, -2.0], narrow doorway at x in [8.45, 9.55] (width = 1.10m)
+         Robotics Lab (North-East): x in [14.0, 20.0], y in [2.0, 6.0], doorway at x in [16.3, 17.7] (width = 1.40m)
+    -->
+    <model name="campus_building_walls">
+      <static>true</static>
+
+      <!-- North Corridor Wall Segment 1: x=[-2.0, 16.3], y=2.0 -->
+      <link name="wall_north_1">
+        <pose>7.15 2.0 1.25 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>18.3 0.15 2.5</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>18.3 0.15 2.5</size></box></geometry>
+          <material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse></material>
+        </visual>
+      </link>
+
+      <!-- North Corridor Wall Segment 2: x=[17.7, 22.0], y=2.0 -->
+      <link name="wall_north_2">
+        <pose>19.85 2.0 1.25 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>4.3 0.15 2.5</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>4.3 0.15 2.5</size></box></geometry>
+          <material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse></material>
+        </visual>
+      </link>
+
+      <!-- South Corridor Wall Segment 1: x=[-2.0, 8.45], y=-2.0 -->
+      <link name="wall_south_1">
+        <pose>3.225 -2.0 1.25 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>10.45 0.15 2.5</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>10.45 0.15 2.5</size></box></geometry>
+          <material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse></material>
+        </visual>
+      </link>
+
+      <!-- South Corridor Wall Segment 2 (After 1.1m Narrow Doorway): x=[9.55, 22.0], y=-2.0 -->
+      <link name="wall_south_2">
+        <pose>15.775 -2.0 1.25 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>12.45 0.15 2.5</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>12.45 0.15 2.5</size></box></geometry>
+          <material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse></material>
+        </visual>
+      </link>
+
+      <!-- West End Cap Wall: x=-2.0, y=[-2.0, 2.0] -->
+      <link name="wall_west">
+        <pose>-2.0 0.0 1.25 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>0.15 4.15 2.5</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.15 4.15 2.5</size></box></geometry>
+          <material><ambient>0.75 0.78 0.82 1</ambient><diffuse>0.75 0.78 0.82 1</diffuse></material>
+        </visual>
+      </link>
+
+      <!-- East End Cap Wall: x=22.0, y=[-2.0, 2.0] -->
+      <link name="wall_east">
+        <pose>22.0 0.0 1.25 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>0.15 4.15 2.5</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.15 4.15 2.5</size></box></geometry>
+          <material><ambient>0.75 0.78 0.82 1</ambient><diffuse>0.75 0.78 0.82 1</diffuse></material>
+        </visual>
+      </link>
+
+      <!-- South Room (Dean's Office) West, East, South Walls -->
+      <link name="dean_wall_west">
+        <pose>6.0 -4.0 1.25 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>0.15 4.0 2.5</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.15 4.0 2.5</size></box></geometry>
+          <material><ambient>0.78 0.76 0.72 1</ambient><diffuse>0.78 0.76 0.72 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="dean_wall_east">
+        <pose>12.0 -4.0 1.25 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>0.15 4.0 2.5</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.15 4.0 2.5</size></box></geometry>
+          <material><ambient>0.78 0.76 0.72 1</ambient><diffuse>0.78 0.76 0.72 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="dean_wall_south">
+        <pose>9.0 -6.0 1.25 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>6.15 0.15 2.5</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>6.15 0.15 2.5</size></box></geometry>
+          <material><ambient>0.78 0.76 0.72 1</ambient><diffuse>0.78 0.76 0.72 1</diffuse></material>
+        </visual>
+      </link>
+
+      <!-- North Room (Robotics Lab) West, East, North Walls -->
+      <link name="lab_wall_west">
+        <pose>14.0 4.0 1.25 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>0.15 4.0 2.5</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.15 4.0 2.5</size></box></geometry>
+          <material><ambient>0.72 0.78 0.84 1</ambient><diffuse>0.72 0.78 0.84 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="lab_wall_east">
+        <pose>20.0 4.0 1.25 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>0.15 4.0 2.5</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.15 4.0 2.5</size></box></geometry>
+          <material><ambient>0.72 0.78 0.84 1</ambient><diffuse>0.72 0.78 0.84 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="lab_wall_north">
+        <pose>17.0 6.0 1.25 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>6.15 0.15 2.5</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>6.15 0.15 2.5</size></box></geometry>
+          <material><ambient>0.72 0.78 0.84 1</ambient><diffuse>0.72 0.78 0.84 1</diffuse></material>
+        </visual>
+      </link>
+
+      <!-- Campus Bulletin Board Bench / Kiosk Obstacle at (13.5, 1.75) -->
+      <link name="bulletin_kiosk">
+        <pose>13.5 1.80 0.9 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>1.4 0.25 1.8</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>1.4 0.25 1.8</size></box></geometry>
+          <material><ambient>0.25 0.38 0.55 1</ambient><diffuse>0.25 0.38 0.55 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <gui fullscreen="0">
+      <camera name="user_camera">
+        <pose>10.0 -14.0 16.0 0.0 0.82 1.57</pose>
+        <view_controller>orbit</view_controller>
+      </camera>
+    </gui>
+  </world>
+</sdf>
+
