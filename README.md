@@ -207,8 +207,8 @@ sudo apt install -y ros-noetic-desktop-full \
 ### 2. Repository ve Catkin Çalışma Alanı Kurulumu
 ```bash
 # Depoyu klonlayın ve Python bağımlılıklarını kurun
-git clone <GITHUB_REPO_URL> human-aware-social-navigation
-cd human-aware-social-navigation
+git clone https://github.com/evinylmz/proje19-social-navigation.git
+cd proje19-social-navigation
 pip3 install -r requirements.txt
 
 # ROS paketi ve simülasyon klasörünü catkin_ws içine bağlayın
