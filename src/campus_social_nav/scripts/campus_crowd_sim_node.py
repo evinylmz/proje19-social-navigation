@@ -120,6 +120,7 @@ class CampusCrowdSimNode:
                 p = Pose()
                 p.position.x = ag["x"]
                 p.position.y = ag["y"]
+                p.position.z = float(ag["id"])
                 p.orientation = yaw_to_quat(ag["yaw"])
                 pa.poses.append(p)
 
@@ -129,8 +130,10 @@ class CampusCrowdSimNode:
                 m.id = ag["id"]
                 m.type = Marker.ARROW
                 m.action = Marker.ADD
-                m.pose = p
+                m.pose.position.x = ag["x"]
+                m.pose.position.y = ag["y"]
                 m.pose.position.z = 0.85
+                m.pose.orientation = yaw_to_quat(ag["yaw"])
                 m.scale.x, m.scale.y, m.scale.z = 0.65, 0.22, 0.22
                 m.color.r, m.color.g, m.color.b, m.color.a = 0.12, 0.48, 0.92, 0.95
                 ma.markers.append(m)
@@ -138,7 +141,10 @@ class CampusCrowdSimNode:
                 if self.gz_pub is not None:
                     ms = ModelState()
                     ms.model_name = f"campus_human_{ag['id']}"
-                    ms.pose = p
+                    ms.pose.position.x = ag["x"]
+                    ms.pose.position.y = ag["y"]
+                    ms.pose.position.z = 0.0
+                    ms.pose.orientation = yaw_to_quat(ag["yaw"])
                     ms.reference_frame = "world"
                     self.gz_pub.publish(ms)
 

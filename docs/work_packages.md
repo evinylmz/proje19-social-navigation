@@ -49,7 +49,7 @@ Ekip üyelerinin birbirini beklemeden paralel geliştirme yapabilmesi için her 
 * **Sorumlu:** Elif ÖZDEMİR (`032390100`)
 * **Ana Dosyalar:** `metrics_evaluator_node.py`
 * **Görevler:**
-  1. M1 (Geometrik DWA Baseline), M2 (İzotropik Proxemics) ve M3 (Önerilen Sosyal Nav) modlarının S1–S4 senaryolarında otomatik test edilmesi.
+  1. M1 (Geometrik DWA Baseline), M2 (RVO / ORCA), M3 (İzotropik Proxemics) ve M4 (Önerilen Sosyal Nav + BT) modlarının S1–S4 senaryolarında otomatik test edilmesi.
   2. Görev süresi, yol verimliliği, $d_{\min}$, mahrem/kişisel alan ihlal süreleri, grup ihlali ve sarsıntı (*jerk*) grafiklerinin `results/` altına üretilmesi.
   3. README İlerleme Günlüğü ve final karşılaştırma tablolarının güncellenmesi.
 

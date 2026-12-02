@@ -36,11 +36,11 @@
 
 | # | Ad Soyad | Öğrenci No | E-Posta | Sorumlu Olduğu İş Paketi (Modül) | CV Dosyası |
 | :-: | :--- | :---: | :--- | :--- | :---: |
-| 1 | **Evin YILMAZ** | `032490093` | 032490093@ogr.uludag.edu.tr | **İP-1:** Kampüs Simülasyon Ortamı ve Kalabalık Senaryoları | [CV](cv/) |
-| 2 | **Rojin TOPUZ** | `032390078` | 032390078@ogr.uludag.edu.tr | **İP-2:** İnsan Algılama, Takip ve Niyet/Hareket Tahmini | [CV](cv/) |
-| 3 | **Meltem CAN** | `032490033` | 032490033@ogr.uludag.edu.tr | **İP-3:** Proxemics, Sosyal Maliyet Haritası ve Sosyal Navigasyon | [CV](cv/) |
-| 4 | **Enes ALTUNBAŞ** | `032490096` | 032490096@ogr.uludag.edu.tr | **İP-4:** Görev Planlama (Behavior Tree) ve İnsan-Robot Etkileşimi (HRI) | [CV](cv/) |
-| 5 | **Elif ÖZDEMİR** | `032390100` | 032390100@ogr.uludag.edu.tr | **İP-5:** Sistem Entegrasyonu, Konfor-Verimlilik Metrikleri ve Analiz | [CV](cv/) |
+| 1 | **Evin YILMAZ** | `032490093` | 032490093@ogr.uludag.edu.tr | **İP-1:** Kampüs Simülasyon Ortamı ve Kalabalık Senaryoları | [CV (PDF)](cv/Evin_Yilmaz_CV.pdf) |
+| 2 | **Rojin TOPUZ** | `032390078` | 032390078@ogr.uludag.edu.tr | **İP-2:** İnsan Algılama, Takip ve Niyet/Hareket Tahmini | [CV (PDF)](cv/Rojin_Topuz_CV.pdf) |
+| 3 | **Meltem CAN** | `032490033` | 032490033@ogr.uludag.edu.tr | **İP-3:** Proxemics, Sosyal Maliyet Haritası ve Sosyal Navigasyon | [CV (PDF)](cv/Meltem_Can_CV.pdf) |
+| 4 | **Enes ALTUNBAŞ** | `032490096` | 032490096@ogr.uludag.edu.tr | **İP-4:** Görev Planlama (Behavior Tree) ve İnsan-Robot Etkileşimi (HRI) | [CV (PDF)](cv/Enes_Altunbas_CV.pdf) |
+| 5 | **Elif ÖZDEMİR** | `032390100` | 032390100@ogr.uludag.edu.tr | **İP-5:** Sistem Entegrasyonu, Konfor-Verimlilik Metrikleri ve Analiz | [CV (PDF)](cv/Elif_Ozdemir_CV.pdf) |
 
 ---
 
@@ -187,6 +187,14 @@ flowchart TD
 * **Görselleştirme:** RViz (Sosyal maliyet haritası, tahmin edilen insan yörüngeleri, grup alanları ve HRI durum işaretçileri)
 * **Programlama Dilleri ve Kütüphaneler:** Python 3.8 (`rospy`, `py_trees`, `numpy`, `scipy`, `matplotlib`, `pandas`) ve C++ (`costmap_2d`, `tf2`)
 
+### Canlı ROS Noetic + Gazebo 11 + RViz Görünümleri (Ubuntu 20.04)
+
+| Gazebo 11 3B Kampüs Koridoru ve Aktörler | Üst Direk RGB-D Kamera & YOLOv8 Algılama |
+| :---: | :---: |
+| ![Gazebo 11 Kampüs Koridoru](assets/gazebo_campus_corridor.png) | ![RGB-D YOLOv8 İnsan Tespiti](assets/robot_rgbd_yolo_view.png) |
+
+![RViz Canlı Sosyal Maliyet Haritası, F-Formation ve Görev Kesmesi](assets/rviz_social_nav_live.gif)
+
 ---
 
 ## 07. Kurulum ve Projeyi Çalıştırma Adımları
@@ -308,7 +316,7 @@ Deneyler 4 temel kampüs senaryosunda (`S1`: Ders Çıkışı Kalabalık Koridor
 * **Faz 2 (Simülasyon & Algılama):** `pedsim_ros` kalabalık senaryolarının entegrasyonu, insan takip düğümü ve SFM/Bayesyen niyet tahmini modülünün geliştirilmesi.
 * **Faz 3 (Sosyal Navigasyon):** Asimetrik Gaussian kişisel alan ve *F-formation* grup maliyet katmanının `move_base` + `TEB` ile entegrasyonu.
 * **Faz 4 (Behavior Tree & HRI):** Çoklu teslimat görev planlayıcısı, dinamik komut kesmeleri, dar kapıda yol verme ve HRI göstergelerinin eklenmesi.
-* **Faz 5 (Deneyler & Raporlama):** M1–M3 yöntemlerinin S1–S4 senaryolarında çoklu koşum testleri, konfor-verimlilik *trade-off* analizi ve final teslimi.
+* **Faz 5 (Deneyler & Raporlama):** M1–M4 yöntemlerinin S1–S4 senaryolarında çoklu koşum testleri, konfor-verimlilik *trade-off* analizi ve final teslimi.
 
 ### İlerleme Günlüğü
 
@@ -319,6 +327,7 @@ Deneyler 4 temel kampüs senaryosunda (`S1`: Ders Çıkışı Kalabalık Koridor
 | `2026-11-26` | ROS Noetic dahili kalabalık simülatörü (`campus_crowd_sim_node.py`), `move_base` + RViz konfigürasyonu, HTML5 canlı etkileşimli simülatör, birim testleri ve teknik rapor (`docs/project_report.md`) eklendi. | Tüm çekirdek modüller birim testlerinden geçti; hem ROS Noetic + Gazebo hem de bağımsız görsel simülasyon katmanı çalışır durumda. | Özgün robot URDF modeli, tork/devrilme hesapları ve RVO/ORCA karşılaştırmasının eklenmesi. |
 | `2026-11-26` | Özgün `campus_service_robot.urdf` modeli, mekanik/kinematik/devrilme analizi (`robot_design_specs.md`), `RVO/ORCA` alternatif planlayıcısı, GitHub CI akışı ve 5 kişilik sunum planı tamamlandı. | 4 strateji × 4 senaryo (16 koşum) karşılaştırma tablosu ve 7 birim testi başarıyla doğrulandı. | 3B yürüyen Gazebo aktörleri, RGB-D/YOLO sensör algılama, PointCloud2 costmap köprüsü ve çoklu tekrarlı istatistiklerin eklenmesi. |
 | `2026-11-26` | `campus_corridor.world` içine 3B yürüyen `<actor>` öğrenciler ve grup modelleri, URDF RGB-D derinlik kamerası, `rgbd_human_detector_node.py`, `PointCloud2` costmap köprüsü, `MoveBaseAction` + renkli HRI halkası ve 80 koşumluk `Mean ± Std` istatistiksel analiz (`experiment_summary_stats.csv`) eklendi. | 8 birim testi ve 80 Monte Carlo senaryo koşumu tamamlandı; M4 tüm rastgele tekrarlarda mahrem ve grup ihlallerini sıfırladı. | Ubuntu 20.04 üzerinde Gazebo + RViz ekran kaydının alınması ve CV dosyalarının eklenmesi. |
+| `2026-12-02` | Ubuntu 20.04 üzerinde tam yığın ROS Noetic + Gazebo 11 + RViz doğrulaması yapıldı; URDF 360° LiDAR yuvası ve sarhoş tekerlek sürtünmesi, `GlobalPlanner` / `TebLocalPlannerROS` parametreleri ve `/map` statik duvar maskelemesi iyileştirildi; canlı Gazebo, RViz GIF ve YOLOv8 RGB-D ekran kayıtları `assets/` altına eklendi. | Robot gerçek 3B fizik ve sensör döngüsünde çok duraklı teslimat, *F-formation* etrafından sosyal kaçınma ve acil görev kesmesini hatasız yürütüyor. | Grup üyelerinin PDF CV dosyalarının `cv/` klasörüne eklenmesi ve jüri sunumu provası. |
 
 ---
 

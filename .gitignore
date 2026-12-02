@@ -16,8 +16,10 @@ logs/
 *.bag
 *.bag.active
 
-# Gazebo
+# Gazebo & Runtime Weights/Logs
 *.log
+*.pt
+results/ros_live_runs.csv
 model_editor_models/
 
 # OS & IDE

@@ -13,7 +13,7 @@ scan:
   clearing: true
 
 social_cloud:
-  sensor_frame: map
+  sensor_frame: base_footprint
   data_type: PointCloud2
   topic: /campus_robot/social_cost_cloud
   marking: true
@@ -32,8 +32,8 @@ global_costmap:
 local_costmap:
   global_frame: odom
   robot_base_frame: base_footprint
-  update_frequency: 10.0
-  publish_frequency: 5.0
+  update_frequency: 5.0
+  publish_frequency: 4.0
   static_map: false
   rolling_window: true
   width: 6.0

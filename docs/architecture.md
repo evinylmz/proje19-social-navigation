@@ -38,9 +38,10 @@ flowchart TD
 
 | ROS Düğümü | Girdi Topic'leri | Çıktı Topic'leri | Frekans |
 | :--- | :--- | :--- | :---: |
-| `human_tracker_node` | `/scan`, `/pedsim_simulator/simulated_agents` | `/campus_robot/tracked_humans`, `/campus_robot/group_formations` | $10\text{ Hz}$ |
-| `intent_predictor_node` | `/campus_robot/tracked_humans`, `/odom` | `/campus_robot/predicted_trajectories` | $10\text{ Hz}$ |
-| `bt_task_manager` | `/campus_robot/new_task`, `/campus_robot/predicted_trajectories` | `/move_base/goal`, `/campus_robot/hri_state` | $2\text{ Hz}$ |
-| `social_velocity_regulator` | `/move_base/cmd_vel`, `/campus_robot/tracked_humans` | `/cmd_vel` | $20\text{ Hz}$ |
-| `metrics_evaluator_node` | `/odom`, `/campus_robot/tracked_humans`, `/campus_robot/group_formations` | `results/experiment_summary.csv` | $10\text{ Hz}$ |
+| `rgbd_human_detector_node` | `/camera/rgb/image_raw`, `/camera/depth/image_raw`, `/scan`, `/map` | `/campus_robot/raw_human_detections` | $12\text{ Hz}$ |
+| `human_tracker_node` | `/campus_robot/raw_human_detections` | `/campus_robot/tracked_humans`, `/campus_robot/group_formations` | $10\text{ Hz}$ |
+| `intent_predictor_node` | `/campus_robot/tracked_humans`, `/odom` | `/campus_robot/predicted_trajectories`, `/campus_robot/human_intents` | $10\text{ Hz}$ |
+| `bt_task_manager` | `/campus_robot/new_task`, `/campus_robot/tracked_humans`, `/campus_robot/human_intents` | `MoveBaseAction`, `/campus_robot/hri_state`, `/campus_robot/hri_marker` | $4\text{ Hz}$ |
+| `social_velocity_regulator` | `/move_base/cmd_vel`, `/campus_robot/tracked_humans`, `/odom` | `/cmd_vel`, `/campus_robot/social_costmap`, `/campus_robot/social_cost_cloud` | $20\text{ Hz}$ |
+| `metrics_evaluator_node` | `/odom`, `/campus_robot/tracked_humans`, `/campus_robot/hri_state` | `results/ros_live_runs.csv` | $10\text{ Hz}$ |
 

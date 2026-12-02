@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 import rospy
 from geometry_msgs.msg import PoseArray
 from nav_msgs.msg import Odometry
+from std_msgs.msg import String
 
 from campus_social_nav_core.metrics import EpisodeMetricsTracker
 from campus_social_nav_core.proxemics import total_social_cost
@@ -32,11 +33,13 @@ class MetricsEvaluatorNode:
         self.mode = rospy.get_param("~mode", "social")
         self.scenario = rospy.get_param("~scenario", "S1_corridor_crowd")
         self.output_dir = rospy.get_param("~output_dir", "results")
+        self.output_file = rospy.get_param("~output_file", "ros_live_runs.csv")
         optimal_len = rospy.get_param("~optimal_path_len", 19.5)
 
         self.robot_pose = (0.0, 0.0, 0.0)
         self.robot_vel = (0.0, 0.0)
         self.tracked_humans = []
+        self.goal_reached = False
         self.tracker = EpisodeMetricsTracker(
             self.scenario, self.mode, start_xy=(0.0, 0.0), optimal_path_len=optimal_len
         )
@@ -45,8 +48,15 @@ class MetricsEvaluatorNode:
         self.humans_sub = rospy.Subscriber(
             "/campus_robot/tracked_humans", PoseArray, self.humans_cb, queue_size=10
         )
+        self.hri_sub = rospy.Subscriber(
+            "/campus_robot/hri_state", String, self.hri_cb, queue_size=10
+        )
         self.timer = rospy.Timer(rospy.Duration(0.1), self.step_metrics)
         rospy.on_shutdown(self.save_summary_csv)
+
+    def hri_cb(self, msg):
+        if "TAMAMLANDI" in msg.data:
+            self.goal_reached = True
 
     def odom_cb(self, msg):
         p = msg.pose.pose.position
@@ -79,9 +89,9 @@ class MetricsEvaluatorNode:
 
     def save_summary_csv(self):
         os.makedirs(self.output_dir, exist_ok=True)
-        csv_path = os.path.join(self.output_dir, "experiment_summary.csv")
+        csv_path = os.path.join(self.output_dir, self.output_file)
         file_exists = os.path.isfile(csv_path)
-        row = self.tracker.summary(goal_reached=True)
+        row = self.tracker.summary(goal_reached=self.goal_reached)
         fieldnames = ["timestamp"] + list(row.keys())
 
         with open(csv_path, mode="a", newline="", encoding="utf-8") as f:

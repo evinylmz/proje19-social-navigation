@@ -37,25 +37,25 @@
     </inertial>
   </link>
 
-  <!-- Locked Document/Parcel Delivery Cabinet (radius=0.185m, height=0.52m, mass=4.5kg) -->
+  <!-- Locked Document/Parcel Delivery Cabinet (elevated above 360-deg LiDAR slot: z_world in [0.22m, 0.67m]) -->
   <link name="parcel_cabinet_link">
     <visual>
-      <geometry><cylinder radius="0.185" length="0.52"/></geometry>
+      <geometry><cylinder radius="0.185" length="0.45"/></geometry>
       <material name="cabinet_white"/>
     </visual>
     <collision>
-      <geometry><cylinder radius="0.185" length="0.52"/></geometry>
+      <geometry><cylinder radius="0.185" length="0.45"/></geometry>
     </collision>
     <inertial>
       <mass value="4.5"/>
-      <inertia ixx="0.140" ixy="0" ixz="0" iyy="0.140" iyz="0" izz="0.077"/>
+      <inertia ixx="0.115" ixy="0" ixz="0" iyy="0.115" iyz="0" izz="0.077"/>
     </inertial>
   </link>
 
   <joint name="cabinet_joint" type="fixed">
     <parent link="base_link"/>
     <child link="parcel_cabinet_link"/>
-    <origin xyz="0 0 0.33" rpy="0 0 0"/>
+    <origin xyz="0 0 0.365" rpy="0 0 0"/>
   </joint>
 
   <!-- 360-deg HRI Visual Intent LED Ring (height=0.72m above ground) -->
@@ -119,9 +119,9 @@
     <axis xyz="0 1 0"/>
   </joint>
 
-  <!-- Front & Rear Stabilizing Ball Casters -->
+  <!-- Front & Rear Stabilizing Ball Casters (0.5mm clearance so drive wheels carry full traction) -->
   <link name="front_caster_link">
-    <collision><geometry><sphere radius="0.039"/></geometry></collision>
+    <collision><geometry><sphere radius="0.0385"/></geometry></collision>
     <inertial><mass value="0.25"/><inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/></inertial>
   </link>
   <joint name="front_caster_joint" type="fixed">
@@ -131,7 +131,7 @@
   </joint>
 
   <link name="rear_caster_link">
-    <collision><geometry><sphere radius="0.039"/></geometry></collision>
+    <collision><geometry><sphere radius="0.0385"/></geometry></collision>
     <inertial><mass value="0.25"/><inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/></inertial>
   </link>
   <joint name="rear_caster_joint" type="fixed">
@@ -140,7 +140,7 @@
     <origin xyz="-0.16 0 -0.041" rpy="0 0 0"/>
   </joint>
 
-  <!-- 2D 360-deg LiDAR Link -->
+  <!-- 2D 360-deg LiDAR Link (unobstructed 360-deg horizontal slot at z_world=0.185m) -->
   <link name="base_scan">
     <visual>
       <geometry><cylinder radius="0.045" length="0.05"/></geometry>
@@ -150,7 +150,7 @@
   <joint name="scan_joint" type="fixed">
     <parent link="base_link"/>
     <child link="base_scan"/>
-    <origin xyz="0.14 0 0.095" rpy="0 0 0"/>
+    <origin xyz="0.0 0 0.105" rpy="0 0 0"/>
   </joint>
 
   <!-- Mast RGB-D Camera Link (for upper-body human pose, YOLO & gaze cue detection) -->
@@ -173,6 +173,36 @@
     <origin xyz="0 0 0" rpy="-1.5708 0 -1.5708"/>
   </joint>
 
+  <!-- Gazebo Surface Friction: High-traction rubber drive wheels & low-friction ball casters -->
+  <gazebo reference="left_wheel_link">
+    <mu1>2.5</mu1>
+    <mu2>2.5</mu2>
+    <kp>500000.0</kp>
+    <kd>10.0</kd>
+    <minDepth>0.001</minDepth>
+  </gazebo>
+  <gazebo reference="right_wheel_link">
+    <mu1>2.5</mu1>
+    <mu2>2.5</mu2>
+    <kp>500000.0</kp>
+    <kd>10.0</kd>
+    <minDepth>0.001</minDepth>
+  </gazebo>
+  <gazebo reference="front_caster_link">
+    <mu1>0.001</mu1>
+    <mu2>0.001</mu2>
+    <kp>1000000.0</kp>
+    <kd>100.0</kd>
+    <minDepth>0.001</minDepth>
+  </gazebo>
+  <gazebo reference="rear_caster_link">
+    <mu1>0.001</mu1>
+    <mu2>0.001</mu2>
+    <kp>1000000.0</kp>
+    <kd>100.0</kd>
+    <minDepth>0.001</minDepth>
+  </gazebo>
+
   <!-- Gazebo Differential Drive & 2D LiDAR Plugins -->
   <gazebo>
     <plugin name="campus_diff_drive_controller" filename="libgazebo_ros_diff_drive.so">
@@ -183,6 +213,8 @@
       <publishOdomTF>true</publishOdomTF>
       <robotBaseFrame>base_footprint</robotBaseFrame>
       <publishWheelTF>false</publishWheelTF>
+      <publishWheelJointState>true</publishWheelJointState>
+      <rosDebugLevel>na</rosDebugLevel>
       <publishTf>true</publishTf>
       <updateRate>30</updateRate>
       <leftJoint>left_wheel_joint</leftJoint>
@@ -209,7 +241,7 @@
           </horizontal>
         </scan>
         <range>
-          <min>0.15</min>
+          <min>0.24</min>
           <max>10.0</max>
           <resolution>0.015</resolution>
         </range>

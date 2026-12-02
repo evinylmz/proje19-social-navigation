@@ -56,7 +56,7 @@ Gazebo URDF içerisinde `24V BLDC` redüktörlü göbek motorlarına karşılık
 ---
 
 ## 5. Sensör Yerleşimi ve HRI Donanım Katmanı
-1. **360° 2B LiDAR (`z = 0.175 m`):** Bacak kümeleme (*leg detection*), statik duvar algılama ve lokal engel kaçınma için şasi ön üst yüzüne konumlandırılmıştır.
+1. **360° 2B LiDAR (`z = 0.185 m`):** Bacak kümeleme (*leg detection*), statik duvar algılama ve lokal engel kaçınma için şasi ile evrak kabini arasındaki 360° açık sensör yuvasına konumlandırılmıştır.
 2. **Üst Direk RGB-D Kamera (`z = 0.94 m`):** İnsan gövde yönelimi (*body yaw*), grup içi yüz yüze bakış (*F-formation*) ve el/kapı niyeti algısı için omuz hizasına yakın yerleştirilmiştir.
 3. **360° HRI Durum LED Halkası (`z = 0.70 m`) ve Bilgi Ekranı:**
    * **Yeşil Akıcı Halka:** Normal sosyal navigasyon (*Teslimat sürüyor*).

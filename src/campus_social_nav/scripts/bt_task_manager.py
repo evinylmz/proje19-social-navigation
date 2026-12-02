@@ -116,6 +116,12 @@ class CampusTaskManagerNode:
             self.bb.task_queue.append(target)
 
     def _dispatch_goal(self, xy):
+        if not self._action_ready and self._mb_client is not None:
+            self._action_ready = self._mb_client.wait_for_server(rospy.Duration(0.1))
+            if self._action_ready:
+                rospy.loginfo("[CampusTaskManagerNode] Connected to MoveBaseAction server.")
+                self._last_sent_goal = None
+
         if xy is None:
             if self._last_sent_goal is not None and self._action_ready:
                 self._mb_client.cancel_goal()

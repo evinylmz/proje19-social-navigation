@@ -24,10 +24,10 @@ Sabit hız (*Constant Velocity*) varsayımı insanı doğrusal hareket eden bir 
 3. **Karşılıklı Etkileşim (Reciprocity):** Robot yaklaştığında bazı insanlar kenara çekilerek yol verirken (`YIELDING_TO_ROBOT`), dalgın öğrenciler yürümeye devam eder. Projemizde kullanılan **Sosyal Kuvvet Modeli (SFM) + Bayesyen Niyet Çıkarımı**, bu belirsizliği olasılık dağılımı üzerinden ele alarak lokal planlayıcıya öngörülü bir maliyet alanı sunar.
 
 ### 2.3 Kişisel Alan Modellerinin Çeşitliliği
-* **İzotropik (Dairesel) Model (`M2`):** İnsanın çevresine her yönde eşit yarıçaplı Gaussian maliyet atar:
+* **İzotropik (Dairesel) Model (`M3`):** İnsanın çevresine her yönde eşit yarıçaplı Gaussian maliyet atar:
   $$C_{\text{iso}}(x, y) = A \exp\left(-\frac{(x - x_h)^2 + (y - y_h)^2}{2\sigma^2}\right)$$
   Bu model duran bireylerde makul çalışsa da yürüyen insanın önündeki rahatsızlık alanını küçük, arkasındaki alanı ise gereksiz büyük tutarak dar koridorları tıkar.
-* **Hıza Duyarlı Asimetrik Gaussian + Grup Modeli (`M3`):** Kirby vd. (2009) ve Kendon (1990) yaklaşımları birleştirilerek insanın yerel koordinat ekseninde $(x_l, y_l)$ ön standart sapma hızla orantılı büyütülmüştür ($\sigma_{\text{front}} = \sigma_0 + k_v v_h$):
+* **Hıza Duyarlı Asimetrik Gaussian + Grup Modeli (`M4`):** Kirby vd. (2009) ve Kendon (1990) yaklaşımları birleştirilerek insanın yerel koordinat ekseninde $(x_l, y_l)$ ön standart sapma hızla orantılı büyütülmüştür ($\sigma_{\text{front}} = \sigma_0 + k_v v_h$):
   $$C_{\text{asym}}(x_l, y_l) = A \exp\left(-\left(\frac{x_l^2}{2\sigma_x^2} + \frac{y_l^2}{2\sigma_{\text{side}}^2}\right)\right), \quad \sigma_x = \begin{cases}\sigma_{\text{front}}, & x_l \ge 0 \\ \sigma_{\text{back}}, & x_l < 0\end{cases}$$
   Ayrıca sohbet grubu üyelerinin merkezinde tanımlanan **o-space** maliyeti $C_{\text{group}}$ ile grup içi geçişler kapatılmıştır.
 
@@ -43,9 +43,9 @@ Sabit hız (*Constant Velocity*) varsayımı insanı doğrusal hareket eden bir 
 
 4 kampüs senaryosunda elde edilen nicel sonuçlar konfor ile görev tamamlama süresi arasındaki ödünleşimi (*trade-off*) açıkça ortaya koymaktadır:
 
-1. **S1 (Ders Çıkışı Kalabalık Koridor):** `M3`, `M1`'e kıyasla görev süresini yalnızca **$+0.7\text{ s}$ ($\%3.1$)** artırırken minimum insan mesafesini **$0.05\text{ m} \rightarrow 0.84\text{ m}$** düzeyine çıkarmış ve $3.3\text{ s}$ olan mahrem alan ihlalini **$0.0\text{ s}$** yapmıştır. Yürüyen insanların arkasını gereksiz şişirmemesi sayesinde `M2`'den ($23.5\text{ s}$) bile hızlı ($23.2\text{ s}$) tamamlanmıştır.
-2. **S2 (Sohbet Eden Öğrenci Grupları):** `M1` en kısa geometrik hat üzerinden giderek her iki grubun da ortasından geçmiş ($N_{\text{group}} = 2$). `M3` grupların *o-space* bölgesini algılayıp koridorun açık şeridinden dolaşarak **$N_{\text{group}} = 0$** ve **$T_{\text{intimate}} = 0.0\text{ s}$** sağlamış; bunun karşılığında yol uzunluğu $\%7$ artarak süre $22.5\text{ s} \rightarrow 27.9\text{ s}$ olmuştur.
-3. **S3 ($1.1\text{ m}$ Dar Kapı ve Geçiş Önceliği):** Konfor-verimlilik dengesinin en çarpıcı görüldüğü senaryodur. `M1` kapıdan çıkan öğrencinin yanından $1\text{ cm}$ boşlukla zorla geçerken ($10.2\text{ s}$), `M3`'teki Behavior Tree `DOORWAY_CROSSING` niyetini tespit edip koridor kenarında beklemiş, HRI üzerinden *"Lütfen geçiniz"* sinyali üretmiş ve öğrenci çıktıktan sonra odaya girmiştir. **$4.8\text{ s}$'lik bekleme maliyeti karşılığında minimum mesafe $1.19\text{ m}$ olmuş ve mahrem alan ihlali sıfırlanmıştır.**
+1. **S1 (Ders Çıkışı Kalabalık Koridor):** `M4`, `M1`'e kıyasla görev süresini yalnızca **$+0.7\text{ s}$ ($\%3.1$)** artırırken minimum insan mesafesini **$0.05\text{ m} \rightarrow 0.84\text{ m}$** düzeyine çıkarmış ve $3.3\text{ s}$ olan mahrem alan ihlalini **$0.0\text{ s}$** yapmıştır. Yürüyen insanların arkasını gereksiz şişirmemesi sayesinde `M3`'ten ($23.5\text{ s}$) bile hızlı ($23.2\text{ s}$) tamamlanmıştır.
+2. **S2 (Sohbet Eden Öğrenci Grupları):** `M1` en kısa geometrik hat üzerinden giderek her iki grubun da ortasından geçmiş ($N_{\text{group}} = 2$). `M4` grupların *o-space* bölgesini algılayıp koridorun açık şeridinden dolaşarak **$N_{\text{group}} = 0$** ve **$T_{\text{intimate}} = 0.0\text{ s}$** sağlamış; bunun karşılığında yol uzunluğu $\%7$ artarak süre $22.5\text{ s} \rightarrow 27.9\text{ s}$ olmuştur.
+3. **S3 ($1.1\text{ m}$ Dar Kapı ve Geçiş Önceliği):** Konfor-verimlilik dengesinin en çarpıcı görüldüğü senaryodur. `M1` kapıdan çıkan öğrencinin yanından $1\text{ cm}$ boşlukla zorla geçerken ($10.2\text{ s}$), `M4`'teki Behavior Tree `DOORWAY_CROSSING` niyetini tespit edip koridor kenarında beklemiş, HRI üzerinden *"Lütfen geçiniz"* sinyali üretmiş ve öğrenci çıktıktan sonra odaya girmiştir. **$4.8\text{ s}$'lik bekleme maliyeti karşılığında minimum mesafe $1.19\text{ m}$ olmuş ve mahrem alan ihlali sıfırlanmıştır.**
 4. **S4 (Dinamik Yeni Komut ve Yeniden Planlama):** Görev ortasında gelen `urgent_delivery:robotics_lab` komutu Behavior Tree'nin en yüksek öncelikli dalı tarafından yakalanmış, aktif hedef kesintisiz güncellenmiş ve ilk acil teslimat tamamlandıktan sonra kuyruktaki önceki göreve (`east_hall`) geri dönülmüştür.
 
 ---

@@ -130,9 +130,15 @@ class SocialVelocityAndCostmapNode:
                 sc = total_social_cost(px, py, self.tracked_humans, groups, mode=self.mode)
                 data.append(min(100, int(round(85.0 * sc))))
                 # Inject high-discomfort social contours (intimate + group o-space core) into move_base costmap
-                # while keeping the robot's own footprint clear so it never self-traps
-                if sc >= 0.72 and math.hypot(px - rx, py - ry) > 0.42:
+                # while keeping the robot's own footprint + inflation margin clear so it never self-traps
+                if sc >= 0.72 and math.hypot(px - rx, py - ry) > 0.58:
                     cloud_pts.append((px, py, 0.25))
+
+        # Add 360-deg raytrace-clearing ring between obstacle_range (4.5m) and raytrace_range (5.0m)
+        # so moving pedestrians do not leave stale dynamic obstacle trails in costmap_2d
+        for k in range(72):
+            ang = 2.0 * math.pi * (k / 72.0)
+            cloud_pts.append((rx + 4.75 * math.cos(ang), ry + 4.75 * math.sin(ang), 0.25))
 
         grid.data = data
         self.costmap_pub.publish(grid)

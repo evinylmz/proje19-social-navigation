@@ -48,13 +48,15 @@ class HumanTrackerNode:
 
     def det_cb(self, msg):
         dets = []
-        for idx, p in enumerate(msg.poses):
-            dets.append({
-                "id": idx + 1,
+        for p in msg.poses:
+            det = {
                 "x": p.position.x,
                 "y": p.position.y,
-                "yaw": quat_to_yaw(p.orientation),
-            })
+            }
+            if p.position.z >= 0.5:
+                det["id"] = int(round(p.position.z))
+                det["yaw"] = quat_to_yaw(p.orientation)
+            dets.append(det)
         self.latest_detections = dets
 
     def spin(self):
