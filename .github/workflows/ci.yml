@@ -8,7 +8,7 @@ on:
 
 jobs:
   verify-algorithms-and-sim:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # ubuntu-latest (26.04) has no Python 3.8
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
