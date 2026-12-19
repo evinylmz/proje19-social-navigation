@@ -255,7 +255,7 @@ python -m unittest discover -s tests -v
 * **Robot Tasarım Hesapları, Teknik Rapor ve Sunum Planı:**
   * Mekanik, kinematik, tork ve devrilme kararlılığı analizi: [docs/robot_design_specs.md](docs/robot_design_specs.md)
   * Kuramsal denklemler ve *trade-off* raporu: [docs/project_report.md](docs/project_report.md)
-  * 5 kişilik jüri sunum ve canlı demo akışı: [docs/presentation_outline.md](docs/presentation_outline.md)
+  * 5 kişilik jüri sunum planı ve slaytları: [docs/presentation_outline.md](docs/presentation_outline.md) · [PowerPoint (.pptx)](docs/Proje19_G03_Sosyal_Navigasyon_Sunum.pptx) · [Sunum (.pdf)](docs/Proje19_G03_Sosyal_Navigasyon_Sunum.pdf)
 
 ---
 

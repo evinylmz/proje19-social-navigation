@@ -396,7 +396,7 @@ def write_trajectories_svg(svg_path, episode_traces):
         ("S1_corridor_crowd", "S1: Ders Cikisi Kalabalik Koridor", 20, 45),
         ("S2_student_groups", "S2: Sohbet Eden Ogrenci Gruplari (F-Formation)", 550, 45),
         ("S3_narrow_doorway", "S3: Dar Kapi (1.1m) Gecis Onceligi", 20, 330),
-        ("S4_dynamic_replan", "S4: Anlik Acil Komut & Yeniden Planlama", 550, 330),
+        ("S4_dynamic_replan", "S4: Anlik Acil Komut ve Yeniden Planlama", 550, 330),
     ]
     pw, ph = 505, 255
     x_min, x_max = -2.5, 22.5
@@ -496,8 +496,8 @@ def write_tradeoff_svg(svg_path, summaries):
 
     metrics_cfg = [
         ("avg_time", "Ort. Gorev Suresi (s)", 35.0, 35),
-        ("total_intimate", "Mahrem Alan Ihlali <0.45m (s)", max(1.0, max(agg[m]["total_intimate"] for m in modes) * 1.2), 270),
-        ("total_personal", "Kisisel Alan Ihlali <1.2m (s)", max(2.0, max(agg[m]["total_personal"] for m in modes) * 1.2), 505),
+        ("total_intimate", "Mahrem Alan Ihlali &lt;0.45m (s)", max(1.0, max(agg[m]["total_intimate"] for m in modes) * 1.2), 270),
+        ("total_personal", "Kisisel Alan Ihlali &lt;1.2m (s)", max(2.0, max(agg[m]["total_personal"] for m in modes) * 1.2), 505),
         ("total_group", "Grup (F-Formation) Ihlali (adet)", max(2.0, max(agg[m]["total_group"] for m in modes) + 1.0), 740),
     ]
 
