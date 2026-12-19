@@ -76,6 +76,13 @@ class TestSocialNavigationCore(unittest.TestCase):
         trajs = predict_sfm_trajectories(leaving, intents, robot, horizon_sec=2.0, dt=0.2)
         self.assertLess(trajs[1][-1][1], 2.0)
 
+    def test_sfm_keeps_direction_after_stepping_through_door(self):
+        # Just left the Dean's office (door y=-2.0) and is walking into the corridor
+        intents = {1: {"top_intent": "DOORWAY_CROSSING"}}
+        stepped_out = [{"id": 1, "x": 9.0, "y": -1.25, "vx": 0.0, "vy": 0.62, "speed": 0.62, "yaw": 1.57}]
+        trajs = predict_sfm_trajectories(stepped_out, intents, (5.0, 0.5, 0.0), horizon_sec=1.8, dt=0.2)
+        self.assertGreater(trajs[1][-1][1], -1.25)
+
     def test_stable_ids_survive_dropped_track(self):
         assigner = StableIdAssigner()
         first, second = assigner.assign([{"x": 5.0, "y": 0.0}, {"x": 10.0, "y": 0.0}])

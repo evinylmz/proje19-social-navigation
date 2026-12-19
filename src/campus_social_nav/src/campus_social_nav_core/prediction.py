@@ -124,10 +124,14 @@ def predict_sfm_trajectories(
                 CAMPUS_DOORWAYS,
                 key=lambda d: math.hypot(h["x"] - d["x"], h["y"] - d["y"]),
             )
-            # Project across doorway normal: from the room to the corridor, or the reverse
+            # Project across doorway normal, in the direction the person is crossing. Deciding by
+            # side alone sends someone who has just stepped through back where they came from.
             room_side = nearest_door["room_y"] - nearest_door["y"]
-            in_room = (h["y"] - nearest_door["y"]) * room_side > 0.0
-            target_y = nearest_door["corridor_y"] if in_room else nearest_door["room_y"]
+            if abs(h["vy"]) > 0.15:
+                entering = h["vy"] * room_side > 0.0
+            else:
+                entering = (h["y"] - nearest_door["y"]) * room_side <= 0.0
+            target_y = nearest_door["room_y"] if entering else nearest_door["corridor_y"]
             ang = math.atan2(target_y - h["y"], nearest_door["x"] - h["x"])
             spd = max(0.55, h["speed"])
             v_des_x, v_des_y = spd * math.cos(ang), spd * math.sin(ang)

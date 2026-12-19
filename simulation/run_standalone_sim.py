@@ -289,7 +289,11 @@ def choose_local_planner_velocity(
     return cand_v * math.cos(cand_yaw), cand_v * math.sin(cand_yaw), cand_yaw
 
 
-def run_single_episode(scenario_name, mode_name, dt=0.1, max_steps=650, seed=None):
+def run_single_episode(
+    scenario_name, mode_name, dt=0.1, max_steps=650, seed=None, pred_horizon_sec=2.4, pred_log=None
+):
+    """pred_horizon_sec: SFM prediction horizon of the social planner (<= 0 disables prediction).
+    pred_log: optional list; receives (step_idx, tracked, intents, robot_pose) every step."""
     start_pose, init_tasks, opt_len, sim_humans, urgent_step = build_scenario(scenario_name)
     if seed is not None and seed > 0:
         rng = random.Random(1000 + seed)
@@ -331,10 +335,14 @@ def run_single_episode(scenario_name, mode_name, dt=0.1, max_steps=650, seed=Non
         groups = detect_f_formations(tracked)
         intents = inferencer.infer(tracked, groups, (rx, ry, ryaw))
         pred_trajs = (
-            predict_sfm_trajectories(tracked, intents, (rx, ry, ryaw), walls=CAMPUS_WALLS, horizon_sec=2.4, dt=0.2)
-            if mode_name == "social"
+            predict_sfm_trajectories(
+                tracked, intents, (rx, ry, ryaw), walls=CAMPUS_WALLS, horizon_sec=pred_horizon_sec, dt=0.2
+            )
+            if mode_name == "social" and pred_horizon_sec > 0
             else None
         )
+        if pred_log is not None:
+            pred_log.append((step_idx, [dict(h) for h in tracked], dict(intents), (rx, ry, ryaw)))
 
         bb.robot_pose = (rx, ry, ryaw)
         bb.tracked_humans = tracked
