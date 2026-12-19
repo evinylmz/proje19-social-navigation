@@ -28,6 +28,7 @@ from campus_social_nav_core.proxemics import (
 from campus_social_nav_core.rvo import compute_rvo_velocity
 from campus_social_nav_core.tracking import (
     MultiHumanTracker,
+    StableIdAssigner,
     detect_f_formations,
     extract_lidar_person_clusters,
 )
@@ -62,6 +63,29 @@ class TestSocialNavigationCore(unittest.TestCase):
         trajs = predict_sfm_trajectories(door_walker, intents, (6.5, -0.8, 0.0), horizon_sec=2.0, dt=0.2)
         self.assertEqual(len(trajs[1]), 10)
         self.assertGreater(trajs[1][-1][1], -3.1)
+
+    def test_sfm_projects_through_robotics_lab_door_both_ways(self):
+        intents = {1: {"top_intent": "DOORWAY_CROSSING"}}
+        robot = (5.0, 0.0, 0.0)
+
+        entering = [{"id": 1, "x": 17.0, "y": 1.2, "vx": 0.0, "vy": 0.6, "speed": 0.6, "yaw": 1.57}]
+        trajs = predict_sfm_trajectories(entering, intents, robot, horizon_sec=2.0, dt=0.2)
+        self.assertGreater(trajs[1][-1][1], 2.0)
+
+        leaving = [{"id": 1, "x": 17.0, "y": 3.0, "vx": 0.0, "vy": -0.6, "speed": 0.6, "yaw": -1.57}]
+        trajs = predict_sfm_trajectories(leaving, intents, robot, horizon_sec=2.0, dt=0.2)
+        self.assertLess(trajs[1][-1][1], 2.0)
+
+    def test_stable_ids_survive_dropped_track(self):
+        assigner = StableIdAssigner()
+        first, second = assigner.assign([{"x": 5.0, "y": 0.0}, {"x": 10.0, "y": 0.0}])
+        self.assertNotEqual(first, second)
+        # First person disappears: the second keeps their ID although their list position shifts
+        self.assertEqual(assigner.assign([{"x": 10.06, "y": 0.0}]), [second])
+        # Someone new is not given the old ID
+        ids = assigner.assign([{"x": 5.0, "y": 0.0}, {"x": 10.12, "y": 0.0}])
+        self.assertEqual(ids[1], second)
+        self.assertNotIn(ids[0], (first, second))
 
     def test_behavior_tree_urgent_preemption_and_doorway_yield(self):
         bb = CampusDeliveryBlackboard(initial_tasks=["east_hall"], mode="social")

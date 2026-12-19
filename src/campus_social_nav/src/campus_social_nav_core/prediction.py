@@ -8,10 +8,11 @@ import math
 
 INTENT_LABELS = ("WALKING", "STOPPED_GROUP", "DOORWAY_CROSSING", "YIELDING_TO_ROBOT")
 
-# Campus narrow doorway coordinates (x, y, width)
+# Campus narrow doorway coordinates (x, y, width) and the y-targets used to project a
+# crossing person to the corridor side or the room side of that door
 CAMPUS_DOORWAYS = [
-    {"name": "dean_office_door", "x": 9.0, "y": -2.0, "width": 1.10},
-    {"name": "robotics_lab_door", "x": 17.0, "y": 2.0, "width": 1.40},
+    {"name": "dean_office_door", "x": 9.0, "y": -2.0, "width": 1.10, "corridor_y": 0.3, "room_y": -3.2},
+    {"name": "robotics_lab_door", "x": 17.0, "y": 2.0, "width": 1.40, "corridor_y": -0.3, "room_y": 3.2},
 ]
 
 
@@ -80,6 +81,8 @@ class BayesianIntentInferencer:
                 "probs": {INTENT_LABELS[i]: round(post[i], 3) for i in range(4)},
             }
 
+        # Forget people who are no longer tracked
+        self.beliefs = {hid: b for hid, b in self.beliefs.items() if hid in results}
         return results
 
 
@@ -121,8 +124,10 @@ def predict_sfm_trajectories(
                 CAMPUS_DOORWAYS,
                 key=lambda d: math.hypot(h["x"] - d["x"], h["y"] - d["y"]),
             )
-            # Project across doorway normal
-            target_y = 0.3 if h["y"] < nearest_door["y"] else -3.2
+            # Project across doorway normal: from the room to the corridor, or the reverse
+            room_side = nearest_door["room_y"] - nearest_door["y"]
+            in_room = (h["y"] - nearest_door["y"]) * room_side > 0.0
+            target_y = nearest_door["corridor_y"] if in_room else nearest_door["room_y"]
             ang = math.atan2(target_y - h["y"], nearest_door["x"] - h["x"])
             spd = max(0.55, h["speed"])
             v_des_x, v_des_y = spd * math.cos(ang), spd * math.sin(ang)

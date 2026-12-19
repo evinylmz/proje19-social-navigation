@@ -33,7 +33,7 @@ class HumanTrackerNode:
         self.publish_rate = rospy.get_param("~publish_rate", 10.0)
         self.group_dist = rospy.get_param("~group_distance_threshold", 1.8)
         self.tracker = MultiHumanTracker(gating_dist=1.2)
-        self.latest_detections = []
+        self.latest_detections = None  # None = no new detection message since the last step
 
         self.det_sub = rospy.Subscriber(
             "/campus_robot/raw_human_detections", PoseArray, self.det_cb, queue_size=10
@@ -63,7 +63,10 @@ class HumanTrackerNode:
         dt = 1.0 / self.publish_rate
         rate = rospy.Rate(self.publish_rate)
         while not rospy.is_shutdown():
-            tracked = self.tracker.step(self.latest_detections, dt)
+            # Use each detection message once. Re-feeding an old one would hold people in
+            # place forever when the detector stops and bias the velocity estimate low.
+            detections, self.latest_detections = self.latest_detections, None
+            tracked = self.tracker.step(detections or [], dt)
             groups = detect_f_formations(tracked, max_member_dist=self.group_dist)
 
             pa = PoseArray()

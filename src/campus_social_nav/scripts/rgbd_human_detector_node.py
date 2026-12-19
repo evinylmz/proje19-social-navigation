@@ -51,6 +51,11 @@ class RGBDAndLidarHumanDetectorNode:
                 rospy.loginfo("[RGBDHumanDetector] Loaded YOLOv8 model '%s'.", self.model_weights)
             except Exception as exc:
                 rospy.logwarn("[RGBDHumanDetector] YOLO load fallback (%s); using OpenCV HOG + LiDAR.", exc)
+        else:
+            rospy.logwarn(
+                "[RGBDHumanDetector] 'ultralytics' is not installed, YOLOv8 is OFF. "
+                "Run: pip3 install -r requirements.txt"
+            )
 
         if self.yolo is None and HAS_CV:
             self.hog = cv2.HOGDescriptor()

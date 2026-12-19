@@ -19,7 +19,7 @@ from std_msgs.msg import String
 from visualization_msgs.msg import Marker, MarkerArray
 
 from campus_social_nav_core.prediction import BayesianIntentInferencer, predict_sfm_trajectories
-from campus_social_nav_core.tracking import detect_f_formations
+from campus_social_nav_core.tracking import StableIdAssigner, detect_f_formations
 
 
 def quat_to_yaw(q):
@@ -32,6 +32,7 @@ class IntentPredictorNode:
         self.horizon_sec = rospy.get_param("~prediction_horizon_sec", 3.0)
         self.dt = rospy.get_param("~dt", 0.2)
         self.inferencer = BayesianIntentInferencer()
+        self.id_assigner = StableIdAssigner()
         self.robot_pose = (0.0, 0.0, 0.0)
 
         self.odom_sub = rospy.Subscriber("/odom", Odometry, self.odom_cb, queue_size=5)
@@ -53,11 +54,10 @@ class IntentPredictorNode:
 
     def humans_cb(self, msg):
         tracked = []
-        for idx, p in enumerate(msg.poses):
+        for p in msg.poses:
             yaw = quat_to_yaw(p.orientation)
             spd = max(0.0, p.position.z)
             tracked.append({
-                "id": idx + 1,
                 "x": p.position.x,
                 "y": p.position.y,
                 "vx": spd * math.cos(yaw),
@@ -66,13 +66,19 @@ class IntentPredictorNode:
                 "yaw": yaw,
             })
 
+        # Beliefs must follow the person, not the list position
+        for h, stable_id in zip(tracked, self.id_assigner.assign(tracked)):
+            h["id"] = stable_id
+
         groups = detect_f_formations(tracked)
         intents = self.inferencer.infer(tracked, groups, self.robot_pose)
         trajs = predict_sfm_trajectories(
             tracked, intents, self.robot_pose, horizon_sec=self.horizon_sec, dt=self.dt
         )
 
-        self.intent_json_pub.publish(String(data=json.dumps({str(k): v for k, v in intents.items()})))
+        # Interface contract with bt_task_manager: keys are 1-based positions in tracked_humans
+        by_position = {str(i + 1): intents[h["id"]] for i, h in enumerate(tracked)}
+        self.intent_json_pub.publish(String(data=json.dumps(by_position)))
 
         ma = MarkerArray()
         for h in tracked:

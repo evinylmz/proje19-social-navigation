@@ -149,6 +149,43 @@ class MultiHumanTracker:
         return [trk.as_dict() for trk in self.tracks.values()]
 
 
+class StableIdAssigner:
+    """
+    Gives people persistent IDs across frames by greedy nearest-neighbor matching.
+    Needed because `/campus_robot/tracked_humans` (PoseArray) carries no track ID and list
+    positions shift whenever a track is dropped.
+    """
+
+    def __init__(self, gating_dist=0.6):
+        self.gating_dist = gating_dist
+        self._last_xy = {}
+        self._next_id = 1
+
+    def assign(self, humans):
+        """Returns a list of stable IDs, parallel to `humans`."""
+        pairs = sorted(
+            (math.hypot(h["x"] - x, h["y"] - y), idx, sid)
+            for idx, h in enumerate(humans)
+            for sid, (x, y) in self._last_xy.items()
+        )
+        ids = [None] * len(humans)
+        used = set()
+        for dist, idx, sid in pairs:
+            if dist > self.gating_dist:
+                break
+            if ids[idx] is None and sid not in used:
+                ids[idx] = sid
+                used.add(sid)
+
+        for idx in range(len(humans)):
+            if ids[idx] is None:
+                ids[idx] = self._next_id
+                self._next_id += 1
+
+        self._last_xy = {sid: (h["x"], h["y"]) for sid, h in zip(ids, humans)}
+        return ids
+
+
 def detect_f_formations(tracked_humans, max_member_dist=1.8, max_group_speed=0.25):
     """
     Kendon (1990) F-formation detector: clusters quasi-stationary humans who stand close
