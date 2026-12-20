@@ -8,7 +8,7 @@ run_gazebo_experiments.py
 Ne yapar?
   Her senaryo x yöntem x tekrar için:
     1) roslaunch ile tam yığını başlatır (Gazebo + move_base + düğümler),
-    2) senaryonun hedef görevini Behavior Tree'ye gönderir
+    2) Behavior Tree'yi senaryonun hedef göreviyle başlatır
        (S4'te belirli bir süre sonra acil görev komutu da gönderir),
     3) robot hedefe ulaşınca (ya da zaman aşımında) her şeyi kapatır,
     4) metrics_evaluator_node her koşum için results/gazebo_runs.csv'ye bir satır yazar.
@@ -46,7 +46,7 @@ SCENARIOS = ["S1_corridor_crowd", "S2_student_groups", "S3_narrow_doorway", "S4_
 MODES_3D = ["geometric_baseline", "isotropic_proxemics", "social"]
 
 # Senaryo başına bölüm hedefi (Behavior Tree konum adları, behavior_tree.CAMPUS_LOCATIONS).
-#   goal  : bölümün başında gönderilen hedef; bölüm bu teslimat tamamlanınca biter.
+#   goal  : BT'nin başlangıç görevi (/experiment/initial_tasks); bölüm bu teslimat tamamlanınca biter.
 #   urgent: (S4) koşum sırasında gönderilen acil görev ve gönderilme gecikmesi (s).
 SCENARIO_PLAN = {
     "S1_corridor_crowd": {"goal": "east_hall"},
@@ -147,10 +147,11 @@ def run_once(io, scenario, mode, run_id, seed, args, raw_path):
     import rospy
     plan = SCENARIO_PLAN[scenario]
     rospy.set_param("/experiment/goal_task", plan["goal"])
+    rospy.set_param("/experiment/initial_tasks", [plan["goal"]])  # BT görev kuyruğu (İP-4)
     rospy.set_param("/experiment/run_id", run_id)
     rospy.set_param("/experiment/seed", seed)
     rospy.set_param("/experiment/output_file", RAW_CSV)
-    # Kalabalık düğümü destekliyorsa (İP-1) yaya hız/konum değişimi için:
+    # Kalabalık düğümü (İP-1) bu tohum ve oranla yaya hız/konumlarını değiştirir:
     rospy.set_param("/experiment/speed_jitter", args.jitter)
 
     rows_before = len(read_rows(raw_path))
@@ -176,8 +177,7 @@ def run_once(io, scenario, mode, run_id, seed, args, raw_path):
             time.sleep(0.5)
         time.sleep(args.settle)
 
-        # 2) Bölüm hedefini gönder (BT'nin varsayılan görev sırasının önüne geçer)
-        io.send_task(plan["goal"], urgent=True)
+        # 2) BT, /experiment/initial_tasks ile senaryonun hedefiyle başladı; süre sayımı başlar
         t_start = time.time()
         urgent_sent = "urgent" not in plan
 
@@ -309,6 +309,11 @@ def main():
         log("Durduruldu. Aynı komutla kaldığınız yerden devam edebilirsiniz.")
     finally:
         cleanup_gazebo()
+        try:  # elle başlatılan sonraki koşumları etkilemesin
+            import rospy
+            rospy.delete_param("/experiment")
+        except Exception:
+            pass
         if core is not None:
             kill_group(core)
 

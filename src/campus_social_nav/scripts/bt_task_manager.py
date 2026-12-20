@@ -42,10 +42,20 @@ class CampusTaskManagerNode:
     def __init__(self):
         rospy.init_node("bt_task_manager", anonymous=False)
         mode = rospy.get_param("~mode", "social")
-        self.bb = CampusDeliveryBlackboard(
-            initial_tasks=["student_affairs", "robotics_lab", "mail_room"],
-            mode=mode,
+        # Initial delivery queue can be set per scenario (e.g. by the IP-5 experiment runner):
+        #   ~initial_tasks or /experiment/initial_tasks : list or "a,b,c" string
+        default_tasks = ["student_affairs", "robotics_lab", "mail_room"]
+        tasks = rospy.get_param(
+            "~initial_tasks", rospy.get_param("/experiment/initial_tasks", default_tasks)
         )
+        if isinstance(tasks, str):
+            tasks = [t.strip() for t in tasks.split(",") if t.strip()]
+        unknown = [t for t in tasks if t not in CAMPUS_LOCATIONS]
+        if unknown or not tasks:
+            rospy.logwarn("[CampusTaskManagerNode] Invalid initial_tasks %s, using default.", tasks)
+            tasks = default_tasks
+        self.bb = CampusDeliveryBlackboard(initial_tasks=list(tasks), mode=mode)
+        rospy.loginfo("[CampusTaskManagerNode] Initial task queue: %s", list(tasks))
         self.tree = build_campus_behavior_tree()
         self._last_sent_goal = None
         self._action_ready = False

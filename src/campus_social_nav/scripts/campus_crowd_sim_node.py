@@ -8,6 +8,7 @@ publishes RViz human body/heading markers, and feeds `/campus_robot/raw_human_de
 """
 
 import math
+import random
 import rospy
 from gazebo_msgs.msg import ModelState
 from geometry_msgs.msg import Pose, PoseArray, Quaternion
@@ -25,10 +26,17 @@ class CampusCrowdSimNode:
         self.scenario = rospy.get_param("~scenario", "S1_corridor_crowd")
         self.rate_hz = rospy.get_param("~rate", 20.0)
         self.sync_gazebo = rospy.get_param("~sync_gazebo", False)
+        # Repeatable randomness for Monte Carlo runs (IP-5 experiments).
+        # seed < 0 or speed_jitter == 0 -> original deterministic scenario.
+        self.seed = int(rospy.get_param("~seed", rospy.get_param("/experiment/seed", -1)))
+        self.speed_jitter = float(
+            rospy.get_param("~speed_jitter", rospy.get_param("/experiment/speed_jitter", 0.0))
+        )
 
         self.robot_xy = (0.0, 0.0)
         self.start_time = rospy.Time.now().to_sec()
         self.agents = self._init_scenario_agents(self.scenario)
+        self._apply_random_perturbation()
 
         self.odom_sub = rospy.Subscriber("/odom", Odometry, self.odom_cb, queue_size=5)
         self.det_pub = rospy.Publisher(
@@ -68,6 +76,34 @@ class CampusCrowdSimNode:
             {"id": 3, "x": 13.5, "y": 1.20, "vx": 0.0, "vy": 0.0, "yaw": -1.57, "waypoints": [], "spd": 0.0},
             {"id": 4, "x": 13.5, "y": 0.10, "vx": 0.0, "vy": 0.0, "yaw": 1.57, "waypoints": [], "spd": 0.0},
         ]
+
+    def _apply_random_perturbation(self):
+        """Perturb pedestrian speeds (+-speed_jitter) and start positions for one seed."""
+        if self.seed < 0 or self.speed_jitter <= 0.0:
+            return
+        rng = random.Random(self.seed)
+        j = self.speed_jitter
+        for ag in self.agents:
+            if ag["spd"] > 0.01:
+                # Walking pedestrian: speed +-j, start point shifted along its walking direction (+-j * 3 m)
+                scale = 1.0 + rng.uniform(-j, j)
+                ag["spd"] *= scale
+                ag["vx"] *= scale
+                ag["vy"] *= scale
+                # shift along the walking direction so pedestrians stay in their lane / doorway
+                hx, hy = ag["vx"], ag["vy"]
+                hn = math.hypot(hx, hy) or 1.0
+                shift = rng.uniform(-j, j) * 3.0
+                ag["x"] += shift * hx / hn
+                ag["y"] += shift * hy / hn
+            else:
+                # Standing (group) member: small position change, group stays intact
+                ag["x"] += rng.uniform(-j, j)
+                ag["y"] += rng.uniform(-j, j) * 0.5
+        rospy.loginfo(
+            "[CampusCrowdSimNode] Random perturbation applied (seed=%d, jitter=+-%.0f%%).",
+            self.seed, j * 100.0,
+        )
 
     def odom_cb(self, msg):
         p = msg.pose.pose.position
