@@ -138,7 +138,8 @@ def plot_mean_std(stats, out_dir):
         ax.set_xticks(x)
         ax.set_xticklabels(scenarios)
         ax.grid(axis="y", alpha=0.3)
-        ax.spines[["top", "right"]].set_visible(False)
+        for side in ("top", "right"):  # eski matplotlib (3.1) uyumlu
+            ax.spines[side].set_visible(False)
         if key == "dmin":
             # Hall proxemics sınırlarını referans çizgisi olarak göster
             ax.axhline(0.45, color="#d9534f", ls="--", lw=1)
@@ -212,7 +213,8 @@ def plot_boxplots(raw, out_dir):
         ax.set_title(title + " — koşum dağılımı", fontsize=11)
         ax.set_ylabel(unit)
         ax.grid(axis="y", alpha=0.3)
-        ax.spines[["top", "right"]].set_visible(False)
+        for side in ("top", "right"):  # eski matplotlib (3.1) uyumlu
+            ax.spines[side].set_visible(False)
         if key == "dmin":
             ax.axhline(0.45, color="#d9534f", ls="--", lw=1)
 
