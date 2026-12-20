@@ -55,6 +55,11 @@ class CampusTaskManagerNode:
             rospy.logwarn("[CampusTaskManagerNode] Invalid initial_tasks %s, using default.", tasks)
             tasks = default_tasks
         self.bb = CampusDeliveryBlackboard(initial_tasks=list(tasks), mode=mode)
+        self.rate_hz = 4.0
+        self.bb.tick_period_s = 1.0 / self.rate_hz
+        self.bb.yield_timeout_s = float(
+            rospy.get_param("~yield_timeout_s", self.bb.yield_timeout_s)
+        )
         rospy.loginfo("[CampusTaskManagerNode] Initial task queue: %s", list(tasks))
         self.tree = build_campus_behavior_tree()
         self._last_sent_goal = None
@@ -200,7 +205,7 @@ class CampusTaskManagerNode:
         self.hri_marker_pub.publish(ring_m)
 
     def spin(self):
-        rate = rospy.Rate(4.0)
+        rate = rospy.Rate(self.rate_hz)
         while not rospy.is_shutdown():
             self.tree.tick(self.bb)
             desired_xy = self.bb.yield_target_xy or self.bb.active_goal_xy

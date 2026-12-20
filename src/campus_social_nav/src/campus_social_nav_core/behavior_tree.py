@@ -97,6 +97,7 @@ DOOR_INSIDE_DEPTH = 0.2  # robot/goal counts as inside the room beyond this dept
 DOOR_CONFLICT_RADIUS = 2.2  # people closer than this to the door centre are checked (m)
 DOOR_GAP_RADIUS = 0.6  # a person standing this close to the door centre blocks it (m)
 DOOR_MOVING_SPEED = 0.15  # below this a person counts as standing still (m/s)
+DOOR_YIELD_TIMEOUT_S = 20.0  # longest uninterrupted wait at a door before moving on (s)
 
 
 class CampusDeliveryBlackboard:
@@ -112,6 +113,11 @@ class CampusDeliveryBlackboard:
         self.yield_target_xy = None
         self.hri_message = "HAZIR: Gorev bekleniyor"
         self.completed_tasks = []
+        # Time that passes between two ticks of the tree (the ROS node sets its own rate)
+        self.tick_period_s = 0.1
+        self.yield_timeout_s = DOOR_YIELD_TIMEOUT_S
+        self.yield_elapsed_s = 0.0
+        self.yield_given_up = None  # (door name, goal) the robot stopped waiting at
 
 
 def _has_urgent_task(bb):
@@ -131,12 +137,16 @@ def _apply_urgent_preemption(bb):
 
 def _is_narrow_doorway_conflict(bb):
     if bb.mode != "social" or bb.active_goal_xy is None:
-        bb.yield_target_xy = None
+        _reset_yield(bb)
         return False
 
     _, ry, _ = bb.robot_pose
     door = _door_to_pass(bb)
     if door is None:
+        _reset_yield(bb)
+        return False
+    if bb.yield_given_up == (door["name"], bb.active_goal_xy):
+        # Already waited the maximum time at this door for this goal: pass through it.
         bb.yield_target_xy = None
         return False
 
@@ -145,14 +155,29 @@ def _is_narrow_doorway_conflict(bb):
     for h in bb.tracked_humans:
         intent = bb.intents.get(h["id"], {}).get("top_intent", "WALKING")
         if _human_blocks_doorway(h, intent, door, robot_side):
+            bb.yield_elapsed_s += bb.tick_period_s
+            if bb.yield_elapsed_s > bb.yield_timeout_s:
+                # Somebody keeps standing in the doorway (or is waiting for the robot):
+                # stop waiting so neither side is stuck forever.
+                bb.yield_given_up = (door["name"], bb.active_goal_xy)
+                bb.yield_elapsed_s = 0.0
+                bb.yield_target_xy = None
+                return False
             # Pull aside in the corridor (or inside room) to let the person exit cleanly
             robot_depth = (ry - door["y"]) * door["room_dir"]
             in_corridor = robot_depth <= -DOOR_INSIDE_DEPTH
             bb.yield_target_xy = door["corridor_spot"] if in_corridor else door["room_spot"]
             return True
 
+    bb.yield_elapsed_s = 0.0
     bb.yield_target_xy = None
     return False
+
+
+def _reset_yield(bb):
+    bb.yield_target_xy = None
+    bb.yield_elapsed_s = 0.0
+    bb.yield_given_up = None
 
 
 def _door_to_pass(bb):
