@@ -1,0 +1,13 @@
+scenario,mode,trials,success_rate,time_mean_s,time_std_s,dmin_mean_m,dmin_std_m,intimate_mean_s,intimate_std_s,personal_mean_s,personal_std_s,group_intrusions_mean,collisions_mean,rms_jerk_mean,rms_jerk_std,path_efficiency_mean
+S1_corridor_crowd,geometric_baseline,5,1.0,30.6,0.0,0.0,0.0,5.82,0.04,4.82,0.11,1.0,3.0,1.107,0.258,1.0
+S1_corridor_crowd,isotropic_proxemics,5,1.0,53.4,7.91,0.114,0.115,7.74,5.49,20.82,5.45,0.0,0.4,3.861,0.354,0.966
+S1_corridor_crowd,social,5,1.0,51.48,8.41,0.125,0.135,7.22,6.05,19.02,4.36,0.0,0.2,3.699,1.226,0.981
+S2_student_groups,geometric_baseline,5,1.0,30.6,0.0,0.0,0.0,5.22,0.04,4.82,0.04,2.0,2.0,1.248,0.591,1.0
+S2_student_groups,isotropic_proxemics,5,1.0,44.3,0.44,0.57,0.019,0.0,0.0,18.22,0.44,0.0,0.0,2.786,0.378,0.949
+S2_student_groups,social,5,1.0,47.32,2.84,0.418,0.064,3.08,3.99,18.52,1.6,0.0,0.0,2.923,0.433,0.958
+S3_narrow_doorway,geometric_baseline,5,1.0,18.58,0.04,0.866,0.054,0.0,0.0,1.92,0.16,0.0,0.0,2.306,0.43,1.0
+S3_narrow_doorway,isotropic_proxemics,5,1.0,22.12,0.36,0.863,0.029,0.0,0.0,2.3,0.32,0.0,0.0,3.154,0.489,1.0
+S3_narrow_doorway,social,5,1.0,22.2,0.26,0.87,0.079,0.0,0.0,2.2,0.32,0.0,0.0,3.62,0.617,1.0
+S4_dynamic_replan,geometric_baseline,5,1.0,55.04,7.72,0.0,0.0,6.6,1.73,6.22,1.66,1.0,3.0,2.971,0.702,0.798
+S4_dynamic_replan,isotropic_proxemics,5,1.0,78.22,7.63,0.031,0.043,13.92,4.97,23.46,4.55,0.2,1.0,4.286,0.258,0.706
+S4_dynamic_replan,social,5,1.0,75.0,5.12,0.066,0.099,16.88,5.55,18.06,2.71,0.8,0.6,3.794,0.615,0.717

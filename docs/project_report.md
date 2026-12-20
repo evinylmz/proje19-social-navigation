@@ -129,14 +129,40 @@ Bu bulgu, ödevin temel sorusunu bir adım öteye taşıyor: Yalnızca geometrik
 
 #### 3.1.7 Sınırlılıklar
 
-1. Sonuçlar 2B Python simülatöründen alınmıştır; 3B Gazebo + `move_base` ortamında tekrarlanması planlanmaktadır.
-2. Her koşul için 5 tekrar, ortalamaları raporlamak için yeterli olsa da istatistiksel anlamlılık testi için sınırlıdır; 3B deneylerde 10 tekrar hedeflenmektedir.
-3. RMS Jerk (sarsıntı) metriği özet tabloya yansıtılmamıştır; hareket yumuşaklığı karşılaştırması 3B deneylerde eklenecektir.
+1. Tablo 1'deki sonuçlar 2B Python simülatöründen alınmıştır. 3B Gazebo + `move_base` tekrarları Bölüm 3.1.9'da ayrıca raporlanmıştır.
+2. Her koşul için 5 tekrar, ortalamaları raporlamak için yeterli olsa da istatistiksel anlamlılık testi için sınırlıdır.
+3. RMS Jerk (sarsıntı) metriği yalnızca 3B deneylerde raporlanmıştır (Bölüm 3.1.9).
 4. Sosyal konfor, gerçek insanlardan alınan geri bildirimle değil, Hall'un proxemics eşikleriyle ölçülmüştür. Bu eşikler kültüre ve bağlama göre değişebilir.
 
 #### 3.1.8 Özet
 
 Önerilen yöntem (`M4`), dört senaryonun tamamında ve 20 koşumun hepsinde mahrem alan ve grup ihlalini sıfırlarken toplam görev süresini $\%17.4$ artırmaktadır. Bu maliyetin büyük kısmı, sosyal normların en çok önem taşıdığı iki durumda (grupların etrafından dolaşma ve kapıda geçiş önceliği) ortaya çıkmaktadır. Deneyler ayrıca hem geometrik güvenlik ölçütlerinin hem de tek başına kullanılan süre tabanlı proxemics ölçütlerinin sosyal konforu eksik temsil ettiğini göstermektedir. Bu nedenle sosyal navigasyon değerlendirmesinde yakınlık derinliği ve maruz kalma süresinin birlikte ele alınması önerilmektedir.
+
+#### 3.1.9 3B Gazebo Doğrulaması (İP-5)
+
+2B bulguların gerçekçi bir robot yığınında da geçerli olup olmadığını görmek için deneyler Gazebo 11 + ROS Noetic + `move_base` ortamında tekrarlanmıştır (`simulation/run_gazebo_experiments.py`). Düzen: 4 senaryo × 3 yöntem (`M1` DWA, `M3` izotropik proxemics, `M4` sosyal + BT) × 5 tekrar = **60 koşum**. Her tekrarda insanların başlangıç konumu ve hızı farklı bir tohumla (seed = 42 + r, ±%8) rastgele bozulmuştur. Ham veri: `results/gazebo_runs.csv`, özet: `results/gazebo_summary_stats.csv`, grafikler: `results/plots/gazebo/`. (`M2` ORCA yalnızca 2B simülatörde uygulanmıştır.)
+
+**Tablo 2 — 3B Gazebo sonuçları, 4 senaryonun ortalaması (her yöntem 20 koşum)**
+
+| Yöntem | Başarı | $T_{goal}$ (s) | $d_{min}$ (m) | Mahrem ihlal (s) | Kişisel ihlal (s) | Grup ihlali | Çarpışma | RMS Jerk |
+|---|---|---|---|---|---|---|---|---|
+| `M1` Geometrik DWA | %100 | 33.7 | 0.22 | 4.4 | 4.4 | 1.00 | 2.00 | 1.91 |
+| `M3` İzotropik | %100 | 49.5 | 0.39 | 5.4 | 16.2 | 0.05 | 0.35 | 3.52 |
+| `M4` Sosyal + BT | %100 | 49.0 | 0.37 | 6.8 | 14.5 | 0.20 | 0.20 | 3.51 |
+
+**Bulgular:**
+
+- **Çarpışma ve grup ihlali belirgin şekilde azalıyor.** Koşum başına çarpışma `M1`'de 2.0 iken `M4`'te 0.2'ye (−%90), grup ihlali 1.0'dan 0.2'ye düşmüştür. En net örnek `S2`'dir: `M1` her koşumda öğrenci grubunun içinden geçerken ($d_{min} = 0$, 2 grup ihlali, 2 çarpışma) `M4` grubun etrafından dolaşmış, hiç çarpışma ve grup ihlali olmamıştır ($d_{min} = 0.42$ m).
+- **Zaman maliyeti 3B'de daha yüksek.** `M4`, `M1`'e göre ortalama $+\%45$ daha uzun sürmüştür (S1: +20.9 s, S2: +16.7 s, S3: +3.6 s, S4: +20.0 s). 2B'deki $+\%17.4$'e göre artışın iki olası nedeni vardır: `M1`'in insanları algılamadan düz gitmesi (aşağıdaki sınırlılık 1) ve sosyal yöntemlerin `move_base` ile yavaşlayıp yeniden planlaması.
+- **Kişisel alan paradoksu 3B'de de tekrarlandı.** `M4`'ün kişisel alan ihlal süresi `M1`'den uzundur (14.5 s vs 4.4 s). `M1` insanların arasından hızla geçtiği için kısa süre ama sıfır mesafeyle ihlal yaparken, `M4` yavaşlayıp bekledikleri için ihlal süresi uzar. Bu, Bulgu 4'ü bağımsız bir ortamda doğrulamaktadır.
+- **Sosyal yöntemler daha sarsıntılı.** RMS Jerk `M1`'de 1.91, `M4`'te 3.51'dir. Kaçınma manevraları ve TEB planlayıcısının sık hız değişimleri yumuşaklığı düşürmektedir.
+- **`S3` kapı senaryosunda üç yöntem de güvenli** (çarpışma 0, mahrem ihlal 0, $d_{min} \approx 0.87$ m); fark yalnızca süredir.
+
+**3B'ye özgü sınırlılıklar (dürüst değerlendirme):**
+
+1. 3B'deki insan modelleri kalabalık simülatörü tarafından kinematik olarak taşınan, yalnızca görsel modellerdir; robota yol vermezler ve lazer tarayıcı tarafından algılanmazlar. Bu nedenle `M1` insanları hiç görmeden düz gider (S1/S2'de süre sapması 0), sosyal yöntemler ise insan konumlarını takip topiğinden alır. Karşılaştırma bu açıdan sosyal yöntemlerin lehinedir.
+2. İnsanlar robota doğru yürümeye devam ettiği için `S1` ve `S4`'te `M4` de ihlal yaşamıştır. Özellikle `S4`'te `M4`'ün mahrem ihlal süresi (16.9 s) `M1`'den (6.6 s) yüksektir: robot acil göreve geçip yeniden planlarken kalabalıkta yavaşlamakta ve yaklaşan insanlara daha uzun süre maruz kalmaktadır. 2B'deki “mahrem ihlal = 0” sonucu, insanların robottan kaçınmadığı 3B ortamda korunamamıştır.
+3. Sonuç olarak 3B deneyler, 2B'deki ana yönü (daha az çarpışma ve grup ihlali karşılığında daha uzun süre) doğrularken, mahrem alan güvencesinin insan davranış modeline bağlı olduğunu göstermektedir. Reaktif insan modeli (ör. Social Force) eklenmesi bir sonraki adım olarak önerilmektedir.
 
 ---
 
