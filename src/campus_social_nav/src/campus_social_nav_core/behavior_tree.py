@@ -122,8 +122,13 @@ def _is_narrow_doorway_conflict(bb):
     rx, ry, _ = bb.robot_pose
     # Check Dean's Office narrow doorway at (9.0, -2.0), width 1.1m
     door_x, door_y = 9.0, -2.0
-    robot_near_door = math.hypot(rx - door_x, ry - door_y) < 3.0 and (
-        bb.active_goal_xy[1] < -2.2 or ry < -2.2
+    # The robot only needs the doorway if it still has to pass through it: going into the
+    # room from the corridor or leaving the room. Once inside with the goal inside, there is
+    # nothing to wait for, and pulling back would keep the delivery from finishing.
+    robot_inside = ry < -2.2
+    goal_inside = bb.active_goal_xy[1] < -2.2
+    robot_near_door = (
+        math.hypot(rx - door_x, ry - door_y) < 3.0 and robot_inside != goal_inside
     )
     if not robot_near_door:
         bb.yield_target_xy = None
