@@ -22,6 +22,7 @@ from visualization_msgs.msg import Marker
 
 try:
     import actionlib
+    from actionlib_msgs.msg import GoalStatus
     from move_base_msgs.msg import MoveBaseAction, MoveBaseGoal
     HAS_ACTIONLIB = True
 except ImportError:
@@ -65,6 +66,10 @@ class CampusTaskManagerNode:
         self._last_sent_goal = None
         self._action_ready = False
         self._mb_client = None
+        # move_base gives up on a goal it cannot plan to (ABORTED); send it again after a pause
+        goal_retry_s = float(rospy.get_param("~goal_retry_s", 2.0))
+        self._goal_retry_ticks = max(1, int(round(goal_retry_s * self.rate_hz)))
+        self._failed_ticks = 0
 
         if HAS_ACTIONLIB:
             self._mb_client = actionlib.SimpleActionClient("move_base", MoveBaseAction)
@@ -144,7 +149,17 @@ class CampusTaskManagerNode:
             return
 
         if xy == self._last_sent_goal:
-            return
+            if not self._goal_failed():
+                self._failed_ticks = 0
+                return
+            self._failed_ticks += 1
+            if self._failed_ticks < self._goal_retry_ticks:
+                return
+            rospy.logwarn(
+                "[CampusTaskManagerNode] move_base gave up on goal (%.2f, %.2f), sending it again.",
+                xy[0], xy[1],
+            )
+        self._failed_ticks = 0
         self._last_sent_goal = xy
 
         pose = PoseStamped()
@@ -160,6 +175,12 @@ class CampusTaskManagerNode:
             self._mb_client.send_goal(mb_goal)
         else:
             self.goal_pub.publish(pose)
+
+    def _goal_failed(self):
+        """True if move_base ended the current goal without reaching it."""
+        if not self._action_ready or self._mb_client is None:
+            return False
+        return self._mb_client.get_state() in (GoalStatus.ABORTED, GoalStatus.REJECTED)
 
     def _publish_hri_feedback(self):
         now = rospy.Time.now()
