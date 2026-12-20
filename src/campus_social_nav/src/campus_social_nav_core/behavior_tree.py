@@ -77,9 +77,24 @@ CAMPUS_LOCATIONS = {
 }
 
 
+# Narrow doorways the task planner waits at. Each door sits in a wall that runs along x.
+# More doors (e.g. the Robotics Lab door at (17.0, 2.0)) can be listed here once their
+# right-of-way behaviour has been checked in the Gazebo scenarios.
+#   room_dir      : +1 if the room is on the +y side of the door wall, -1 if on the -y side
+#   half_band     : lateral band around the door axis (half door width + 0.3 m margin)
+#   corridor_spot : where the robot pulls aside in the corridor to let a person through
+#   room_spot     : same, when the robot is inside the room
+NARROW_DOORWAYS = [
+    {
+        "name": "dean_office_door", "x": 9.0, "y": -2.0, "width": 1.10, "room_dir": -1.0,
+        "half_band": 0.85, "corridor_spot": (7.4, -1.0), "room_spot": (7.6, -3.2),
+    },
+]
+
 # Narrow doorway right-of-way check
+DOOR_NEAR_RADIUS = 3.0  # the robot checks a door when closer than this to its centre (m)
+DOOR_INSIDE_DEPTH = 0.2  # robot/goal counts as inside the room beyond this depth (m)
 DOOR_CONFLICT_RADIUS = 2.2  # people closer than this to the door centre are checked (m)
-DOOR_HALF_WIDTH = 0.85  # lateral band around the door axis (half door width + margin, m)
 DOOR_GAP_RADIUS = 0.6  # a person standing this close to the door centre blocks it (m)
 DOOR_MOVING_SPEED = 0.15  # below this a person counts as standing still (m/s)
 
@@ -119,43 +134,56 @@ def _is_narrow_doorway_conflict(bb):
         bb.yield_target_xy = None
         return False
 
-    rx, ry, _ = bb.robot_pose
-    # Check Dean's Office narrow doorway at (9.0, -2.0), width 1.1m
-    door_x, door_y = 9.0, -2.0
-    # The robot only needs the doorway if it still has to pass through it: going into the
-    # room from the corridor or leaving the room. Once inside with the goal inside, there is
-    # nothing to wait for, and pulling back would keep the delivery from finishing.
-    robot_inside = ry < -2.2
-    goal_inside = bb.active_goal_xy[1] < -2.2
-    robot_near_door = (
-        math.hypot(rx - door_x, ry - door_y) < 3.0 and robot_inside != goal_inside
-    )
-    if not robot_near_door:
+    _, ry, _ = bb.robot_pose
+    door = _door_to_pass(bb)
+    if door is None:
         bb.yield_target_xy = None
         return False
 
-    # Side of the door wall the robot is on: +1 corridor (y > door_y), -1 room
-    robot_side = 1.0 if ry >= door_y else -1.0
+    # Side of the door wall the robot is on: +1 (y > door_y) or -1
+    robot_side = 1.0 if ry >= door["y"] else -1.0
     for h in bb.tracked_humans:
         intent = bb.intents.get(h["id"], {}).get("top_intent", "WALKING")
-        if _human_blocks_doorway(h, intent, door_x, door_y, robot_side):
+        if _human_blocks_doorway(h, intent, door, robot_side):
             # Pull aside in the corridor (or inside room) to let the person exit cleanly
-            bb.yield_target_xy = (7.4, -1.0) if ry >= -1.8 else (7.6, -3.2)
+            robot_depth = (ry - door["y"]) * door["room_dir"]
+            in_corridor = robot_depth <= -DOOR_INSIDE_DEPTH
+            bb.yield_target_xy = door["corridor_spot"] if in_corridor else door["room_spot"]
             return True
 
     bb.yield_target_xy = None
     return False
 
 
-def _human_blocks_doorway(h, intent, door_x, door_y, robot_side):
+def _door_to_pass(bb):
+    """Returns the narrow doorway the robot is about to pass through, or None.
+
+    The robot only needs a doorway if it still has to pass through it: going into the room
+    from the corridor or leaving the room. Once inside with the goal inside, there is
+    nothing to wait for, and pulling back would keep the delivery from finishing.
+    """
+    rx, ry, _ = bb.robot_pose
+    gx, gy = bb.active_goal_xy
+    for door in NARROW_DOORWAYS:
+        if math.hypot(rx - door["x"], ry - door["y"]) >= DOOR_NEAR_RADIUS:
+            continue
+        robot_inside = (ry - door["y"]) * door["room_dir"] > DOOR_INSIDE_DEPTH
+        goal_inside = (gy - door["y"]) * door["room_dir"] > DOOR_INSIDE_DEPTH
+        if robot_inside != goal_inside:
+            return door
+    return None
+
+
+def _human_blocks_doorway(h, intent, door, robot_side):
     """True if this person is using the doorway in a way the robot has to wait for.
 
     The door wall runs along x, so the door normal is the y axis.
     """
+    door_x, door_y = door["x"], door["y"]
     d_door = math.hypot(h["x"] - door_x, h["y"] - door_y)
     crossing = intent == "DOORWAY_CROSSING"
     # Human is inside or actively crossing the narrow doorway
-    if d_door >= DOOR_CONFLICT_RADIUS or not (crossing or abs(h["x"] - door_x) < DOOR_HALF_WIDTH):
+    if d_door >= DOOR_CONFLICT_RADIUS or not (crossing or abs(h["x"] - door_x) < door["half_band"]):
         return False
 
     speed = max(0.0, h.get("speed", 0.0))
@@ -168,8 +196,8 @@ def _human_blocks_doorway(h, intent, door_x, door_y, robot_side):
     if (h["y"] - door_y) * robot_side > 0.0:
         # Same side as the robot: walking along the corridor past the door is not a conflict
         return crossing or abs(v_normal) >= 0.5 * speed
-    # Other side of the door: only people coming toward the robot's side need the passage
-    return v_normal * robot_side > 0.0
+    # Other side of the door: only people heading through it toward the robot's side
+    return v_normal * robot_side >= 0.5 * speed
 
 
 def _yield_and_signal_hri(bb):
