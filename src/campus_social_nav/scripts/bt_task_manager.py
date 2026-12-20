@@ -11,6 +11,7 @@ import json
 import math
 import os
 import sys
+import threading
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
@@ -22,6 +23,7 @@ from visualization_msgs.msg import Marker
 
 try:
     import actionlib
+    from actionlib_msgs.msg import GoalStatus
     from move_base_msgs.msg import MoveBaseAction, MoveBaseGoal
     HAS_ACTIONLIB = True
 except ImportError:
@@ -51,15 +53,31 @@ class CampusTaskManagerNode:
         if isinstance(tasks, str):
             tasks = [t.strip() for t in tasks.split(",") if t.strip()]
         unknown = [t for t in tasks if t not in CAMPUS_LOCATIONS]
-        if unknown or not tasks:
-            rospy.logwarn("[CampusTaskManagerNode] Invalid initial_tasks %s, using default.", tasks)
+        if unknown:
+            # Skip only the unknown entries; the rest of the requested queue still runs
+            rospy.logwarn("[CampusTaskManagerNode] Unknown initial_tasks %s skipped.", unknown)
+            tasks = [t for t in tasks if t in CAMPUS_LOCATIONS]
+        if not tasks:
+            rospy.logwarn("[CampusTaskManagerNode] No valid initial_tasks, using default.")
             tasks = default_tasks
         self.bb = CampusDeliveryBlackboard(initial_tasks=list(tasks), mode=mode)
+        self.rate_hz = 4.0
+        self.bb.tick_period_s = 1.0 / self.rate_hz
+        self.bb.yield_timeout_s = float(
+            rospy.get_param("~yield_timeout_s", self.bb.yield_timeout_s)
+        )
         rospy.loginfo("[CampusTaskManagerNode] Initial task queue: %s", list(tasks))
         self.tree = build_campus_behavior_tree()
+        # Subscriber callbacks run in their own threads; the tree, the blackboard and the
+        # goal bookkeeping are only touched while holding this lock.
+        self._lock = threading.Lock()
         self._last_sent_goal = None
         self._action_ready = False
         self._mb_client = None
+        # move_base gives up on a goal it cannot plan to (ABORTED); send it again after a pause
+        goal_retry_s = float(rospy.get_param("~goal_retry_s", 2.0))
+        self._goal_retry_ticks = max(1, int(round(goal_retry_s * self.rate_hz)))
+        self._failed_ticks = 0
 
         if HAS_ACTIONLIB:
             self._mb_client = actionlib.SimpleActionClient("move_base", MoveBaseAction)
@@ -87,7 +105,9 @@ class CampusTaskManagerNode:
 
     def odom_cb(self, msg):
         p = msg.pose.pose.position
-        self.bb.robot_pose = (p.x, p.y, quat_to_yaw(msg.pose.pose.orientation))
+        pose = (p.x, p.y, quat_to_yaw(msg.pose.pose.orientation))
+        with self._lock:
+            self.bb.robot_pose = pose
 
     def humans_cb(self, msg):
         humans = []
@@ -101,14 +121,18 @@ class CampusTaskManagerNode:
                 "speed": spd,
                 "yaw": yaw,
             })
-        self.bb.tracked_humans = humans
+        with self._lock:
+            self.bb.tracked_humans = humans
 
     def intents_cb(self, msg):
         try:
             raw = json.loads(msg.data)
-            self.bb.intents = {int(k): v for k, v in raw.items()}
-        except ValueError:
-            pass
+            intents = {int(k): v for k, v in raw.items() if isinstance(v, dict)}
+        except (ValueError, TypeError, AttributeError):
+            rospy.logwarn("[CampusTaskManagerNode] Ignoring malformed human_intents message.")
+            return
+        with self._lock:
+            self.bb.intents = intents
 
     def new_task_callback(self, msg):
         parts = msg.data.strip().split(":")
@@ -117,13 +141,14 @@ class CampusTaskManagerNode:
         if target not in CAMPUS_LOCATIONS:
             rospy.logwarn("[CampusTaskManagerNode] Unknown target '%s'", target)
             return
-        if priority == "urgent_delivery":
-            if self._action_ready and self._mb_client is not None:
-                self._mb_client.cancel_goal()
-            self._last_sent_goal = None
-            self.bb.pending_urgent_task = target
-        else:
-            self.bb.task_queue.append(target)
+        with self._lock:
+            if priority == "urgent_delivery":
+                if self._action_ready and self._mb_client is not None:
+                    self._mb_client.cancel_goal()
+                self._last_sent_goal = None
+                self.bb.pending_urgent_task = target
+            else:
+                self.bb.task_queue.append(target)
 
     def _dispatch_goal(self, xy):
         if not self._action_ready and self._mb_client is not None:
@@ -139,7 +164,17 @@ class CampusTaskManagerNode:
             return
 
         if xy == self._last_sent_goal:
-            return
+            if not self._goal_failed():
+                self._failed_ticks = 0
+                return
+            self._failed_ticks += 1
+            if self._failed_ticks < self._goal_retry_ticks:
+                return
+            rospy.logwarn(
+                "[CampusTaskManagerNode] move_base gave up on goal (%.2f, %.2f), sending it again.",
+                xy[0], xy[1],
+            )
+        self._failed_ticks = 0
         self._last_sent_goal = xy
 
         pose = PoseStamped()
@@ -155,6 +190,12 @@ class CampusTaskManagerNode:
             self._mb_client.send_goal(mb_goal)
         else:
             self.goal_pub.publish(pose)
+
+    def _goal_failed(self):
+        """True if move_base ended the current goal without reaching it."""
+        if not self._action_ready or self._mb_client is None:
+            return False
+        return self._mb_client.get_state() in (GoalStatus.ABORTED, GoalStatus.REJECTED)
 
     def _publish_hri_feedback(self):
         now = rospy.Time.now()
@@ -200,12 +241,13 @@ class CampusTaskManagerNode:
         self.hri_marker_pub.publish(ring_m)
 
     def spin(self):
-        rate = rospy.Rate(4.0)
+        rate = rospy.Rate(self.rate_hz)
         while not rospy.is_shutdown():
-            self.tree.tick(self.bb)
-            desired_xy = self.bb.yield_target_xy or self.bb.active_goal_xy
-            self._dispatch_goal(desired_xy)
-            self._publish_hri_feedback()
+            with self._lock:
+                self.tree.tick(self.bb)
+                desired_xy = self.bb.yield_target_xy or self.bb.active_goal_xy
+                self._dispatch_goal(desired_xy)
+                self._publish_hri_feedback()
             rate.sleep()
 
 
