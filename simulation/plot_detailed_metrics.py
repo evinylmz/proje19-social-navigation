@@ -167,6 +167,9 @@ def plot_mean_std(stats, out_dir):
 
 def plot_boxplots(raw, out_dir):
     """Ham koşum verisinde tekrar varsa d_min ve jerk için kutu grafiği."""
+    if "goal_reached" in raw.columns:
+        # Hedefe ulaşamayan (zaman aşımı) koşumlar dağılıma katılmaz.
+        raw = raw[raw["goal_reached"].astype(str).str.lower() == "true"]
     counts = raw.groupby(["scenario_s", "mode_k"]).size()
     if counts.max() < 2:
         print("Ham tabloda her senaryo-yöntem için tek koşum var; kutu grafiği atlandı.")
