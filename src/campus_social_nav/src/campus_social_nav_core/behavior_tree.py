@@ -118,6 +118,7 @@ class CampusDeliveryBlackboard:
         self.yield_timeout_s = DOOR_YIELD_TIMEOUT_S
         self.yield_elapsed_s = 0.0
         self.yield_given_up = None  # (door name, goal) the robot stopped waiting at
+        self.urgent_task_name = None  # urgent delivery in progress (kept for HRI)
 
 
 def _has_urgent_task(bb):
@@ -127,10 +128,16 @@ def _has_urgent_task(bb):
 def _apply_urgent_preemption(bb):
     urgent_target = bb.pending_urgent_task
     bb.pending_urgent_task = None
+    # The urgent stop replaces a later visit to the same place instead of adding a second one
+    for queued in [t for t in bb.task_queue if t == urgent_target]:
+        bb.task_queue.remove(queued)
     if bb.active_task_name and bb.active_task_name != urgent_target:
         bb.task_queue.appendleft(bb.active_task_name)
     bb.active_task_name = urgent_target
     bb.active_goal_xy = CAMPUS_LOCATIONS[urgent_target]
+    bb.urgent_task_name = urgent_target
+    # A yield spot chosen for the old goal must not be driven to on the new one
+    _reset_yield(bb)
     bb.hri_message = f"ACIL KOMUT ALINDI -> Rota '{urgent_target}' hedefine guncellendi"
     return Status.SUCCESS
 
@@ -248,6 +255,8 @@ def _execute_delivery_step(bb):
     if dist <= 0.45:
         finished = bb.active_task_name
         bb.completed_tasks.append(finished)
+        if finished == bb.urgent_task_name:
+            bb.urgent_task_name = None
         if bb.task_queue:
             nxt = bb.task_queue.popleft()
             bb.active_task_name = nxt
@@ -259,7 +268,11 @@ def _execute_delivery_step(bb):
         bb.active_goal_xy = None
         return Status.SUCCESS
 
-    bb.hri_message = f"GOREV YURUTULUYOR -> Hedef: {bb.active_task_name} ({dist:.1f}m)"
+    if bb.active_task_name == bb.urgent_task_name:
+        # Keep the urgent state visible (text + cyan ring) for the whole urgent delivery
+        bb.hri_message = f"ACIL GOREV YURUTULUYOR -> Hedef: {bb.active_task_name} ({dist:.1f}m)"
+    else:
+        bb.hri_message = f"GOREV YURUTULUYOR -> Hedef: {bb.active_task_name} ({dist:.1f}m)"
     return Status.RUNNING
 
 
