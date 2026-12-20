@@ -77,6 +77,13 @@ CAMPUS_LOCATIONS = {
 }
 
 
+# Narrow doorway right-of-way check
+DOOR_CONFLICT_RADIUS = 2.2  # people closer than this to the door centre are checked (m)
+DOOR_HALF_WIDTH = 0.85  # lateral band around the door axis (half door width + margin, m)
+DOOR_GAP_RADIUS = 0.6  # a person standing this close to the door centre blocks it (m)
+DOOR_MOVING_SPEED = 0.15  # below this a person counts as standing still (m/s)
+
+
 class CampusDeliveryBlackboard:
     def __init__(self, initial_tasks=None, mode="social"):
         self.mode = mode
@@ -122,17 +129,42 @@ def _is_narrow_doorway_conflict(bb):
         bb.yield_target_xy = None
         return False
 
+    # Side of the door wall the robot is on: +1 corridor (y > door_y), -1 room
+    robot_side = 1.0 if ry >= door_y else -1.0
     for h in bb.tracked_humans:
-        d_door = math.hypot(h["x"] - door_x, h["y"] - door_y)
         intent = bb.intents.get(h["id"], {}).get("top_intent", "WALKING")
-        # Human is inside or actively crossing the narrow doorway toward corridor
-        if d_door < 2.2 and (intent == "DOORWAY_CROSSING" or abs(h["x"] - door_x) < 0.85):
+        if _human_blocks_doorway(h, intent, door_x, door_y, robot_side):
             # Pull aside in the corridor (or inside room) to let the person exit cleanly
             bb.yield_target_xy = (7.4, -1.0) if ry >= -1.8 else (7.6, -3.2)
             return True
 
     bb.yield_target_xy = None
     return False
+
+
+def _human_blocks_doorway(h, intent, door_x, door_y, robot_side):
+    """True if this person is using the doorway in a way the robot has to wait for.
+
+    The door wall runs along x, so the door normal is the y axis.
+    """
+    d_door = math.hypot(h["x"] - door_x, h["y"] - door_y)
+    crossing = intent == "DOORWAY_CROSSING"
+    # Human is inside or actively crossing the narrow doorway
+    if d_door >= DOOR_CONFLICT_RADIUS or not (crossing or abs(h["x"] - door_x) < DOOR_HALF_WIDTH):
+        return False
+
+    speed = max(0.0, h.get("speed", 0.0))
+    if speed < DOOR_MOVING_SPEED:
+        # Someone standing still (at a desk, chatting, or waiting for the robot to pass)
+        # only blocks the passage when standing in the door gap itself.
+        return crossing or d_door < DOOR_GAP_RADIUS
+
+    v_normal = speed * math.sin(h.get("yaw", 0.0))
+    if (h["y"] - door_y) * robot_side > 0.0:
+        # Same side as the robot: walking along the corridor past the door is not a conflict
+        return crossing or abs(v_normal) >= 0.5 * speed
+    # Other side of the door: only people coming toward the robot's side need the passage
+    return v_normal * robot_side > 0.0
 
 
 def _yield_and_signal_hri(bb):
