@@ -159,6 +159,9 @@ def run_once(io, scenario, mode, run_id, seed, args, raw_path):
            f"scenario:={scenario}", f"mode:={mode}",
            f"gui:={'true' if args.gui else 'false'}",
            f"launch_rviz:={'true' if args.gui else 'false'}"]
+    if not args.original_world:
+        # Robotun tepki verdiği insanlar Gazebo'da da aynı yerde görünsün
+        cmd += ["world_file:=campus_corridor_synced.world", "sync_gazebo:=true"]
     log_file = open(RESULTS / "gazebo_logs" / f"{scenario}_{mode}_r{run_id}.log", "w")
     io.reset()
     proc = subprocess.Popen(cmd, stdout=log_file, stderr=subprocess.STDOUT, preexec_fn=os.setsid)
@@ -210,8 +213,8 @@ def summarize(raw_path, stats_path):
     if df.empty:
         log("Özetlenecek koşum yok.")
         return False
-    df["goal_reached"] = df["goal_reached"].astype(str).str.lower().eq("true")
-    ok = df[df["goal_reached"]]
+    df["goal_reached"] = df["goal_reached"].astype(str).str.lower().eq("true").astype(float)
+    ok = df[df["goal_reached"] > 0.5]
     g_all = df.groupby(["scenario", "mode"])
     g = ok.groupby(["scenario", "mode"])
     stats = pd.DataFrame({
@@ -234,7 +237,7 @@ def summarize(raw_path, stats_path):
     stats.to_csv(stats_path, index=False)
     log(f"İstatistik kaydedildi: {stats_path}")
     print(stats.to_string(index=False))
-    failed = df[~df["goal_reached"]]
+    failed = df[df["goal_reached"] < 0.5]
     if not failed.empty:
         log(f"UYARI: {len(failed)} koşum hedefe ulaşmadı; ortalamalara katılmadı "
             f"(success_rate sütununa bakın).")
@@ -262,6 +265,8 @@ def main():
     ap.add_argument("--startup-timeout", type=float, default=90.0)
     ap.add_argument("--settle", type=float, default=3.0, help="hedef göndermeden önce bekleme (s)")
     ap.add_argument("--gui", action="store_true", help="Gazebo + RViz pencerelerini aç")
+    ap.add_argument("--original-world", action="store_true",
+                    help="senkron dünya yerine Evin'in orijinal dünyasını (actor'lerle) kullan")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--summarize-only", action="store_true")
     ap.add_argument("--fresh", action="store_true", help="eski gazebo_runs.csv'yi yedekleyip sıfırdan başla")

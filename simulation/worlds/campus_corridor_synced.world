@@ -1,0 +1,242 @@
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="campus_corridor_world">
+    <include>
+      <uri>model://sun</uri>
+    </include>
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+
+    <physics type="ode">
+      <real_time_update_rate>1000.0</real_time_update_rate>
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1</real_time_factor>
+    </physics>
+
+    <!-- =========================================================================
+         1. CAMPUS BUILDING CORRIDOR & ROOMS STRUCTURE (IP-1)
+         Main Corridor: x in [-2.0, 22.0], y in [-2.0, 2.0] (24m x 4m)
+         Dean's Office / Classroom (South): x in [6.0, 12.0], y in [-6.0, -2.0],
+           narrow doorway at x in [8.45, 9.55] (width = 1.10m)
+         Robotics Lab (North-East): x in [14.0, 20.0], y in [2.0, 6.0],
+           doorway at x in [16.3, 17.7] (width = 1.40m)
+         ========================================================================= -->
+    <model name="campus_building_walls">
+      <static>true</static>
+
+      <link name="wall_north_1">
+        <pose>7.15 2.0 1.25 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>18.3 0.15 2.5</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>18.3 0.15 2.5</size></box></geometry>
+          <material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse></material>
+        </visual>
+      </link>
+
+      <link name="wall_north_2">
+        <pose>19.85 2.0 1.25 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>4.3 0.15 2.5</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>4.3 0.15 2.5</size></box></geometry>
+          <material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse></material>
+        </visual>
+      </link>
+
+      <link name="wall_south_1">
+        <pose>3.225 -2.0 1.25 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>10.45 0.15 2.5</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>10.45 0.15 2.5</size></box></geometry>
+          <material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse></material>
+        </visual>
+      </link>
+
+      <link name="wall_south_2">
+        <pose>15.775 -2.0 1.25 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>12.45 0.15 2.5</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>12.45 0.15 2.5</size></box></geometry>
+          <material><ambient>0.82 0.84 0.86 1</ambient><diffuse>0.82 0.84 0.86 1</diffuse></material>
+        </visual>
+      </link>
+
+      <link name="wall_west">
+        <pose>-2.0 0.0 1.25 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>0.15 4.15 2.5</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.15 4.15 2.5</size></box></geometry>
+          <material><ambient>0.75 0.78 0.82 1</ambient><diffuse>0.75 0.78 0.82 1</diffuse></material>
+        </visual>
+      </link>
+
+      <link name="wall_east">
+        <pose>22.0 0.0 1.25 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>0.15 4.15 2.5</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.15 4.15 2.5</size></box></geometry>
+          <material><ambient>0.75 0.78 0.82 1</ambient><diffuse>0.75 0.78 0.82 1</diffuse></material>
+        </visual>
+      </link>
+
+      <!-- Dean's Office Walls -->
+      <link name="dean_wall_west">
+        <pose>6.0 -4.0 1.25 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>0.15 4.0 2.5</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.15 4.0 2.5</size></box></geometry>
+          <material><ambient>0.78 0.76 0.72 1</ambient><diffuse>0.78 0.76 0.72 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="dean_wall_east">
+        <pose>12.0 -4.0 1.25 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>0.15 4.0 2.5</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.15 4.0 2.5</size></box></geometry>
+          <material><ambient>0.78 0.76 0.72 1</ambient><diffuse>0.78 0.76 0.72 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="dean_wall_south">
+        <pose>9.0 -6.0 1.25 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>6.15 0.15 2.5</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>6.15 0.15 2.5</size></box></geometry>
+          <material><ambient>0.78 0.76 0.72 1</ambient><diffuse>0.78 0.76 0.72 1</diffuse></material>
+        </visual>
+      </link>
+
+      <!-- Robotics Lab Walls -->
+      <link name="lab_wall_west">
+        <pose>14.0 4.0 1.25 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>0.15 4.0 2.5</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.15 4.0 2.5</size></box></geometry>
+          <material><ambient>0.72 0.78 0.84 1</ambient><diffuse>0.72 0.78 0.84 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="lab_wall_east">
+        <pose>20.0 4.0 1.25 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>0.15 4.0 2.5</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.15 4.0 2.5</size></box></geometry>
+          <material><ambient>0.72 0.78 0.84 1</ambient><diffuse>0.72 0.78 0.84 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="lab_wall_north">
+        <pose>17.0 6.0 1.25 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>6.15 0.15 2.5</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>6.15 0.15 2.5</size></box></geometry>
+          <material><ambient>0.72 0.78 0.84 1</ambient><diffuse>0.72 0.78 0.84 1</diffuse></material>
+        </visual>
+      </link>
+
+      <!-- Campus Bulletin Kiosk Obstacle -->
+      <link name="bulletin_kiosk">
+        <pose>13.5 1.80 0.9 0 0 0</pose>
+        <collision name="collision"><geometry><box><size>1.4 0.25 1.8</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>1.4 0.25 1.8</size></box></geometry>
+          <material><ambient>0.25 0.38 0.55 1</ambient><diffuse>0.25 0.38 0.55 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- =========================================================================
+         2. STATIONARY CHATTING STUDENT F-FORMATION GROUP (3D LiDAR + RGB-D Visible)
+         Two students facing each other at (7.2, 0.35) and (7.2, -0.95) forming an o-space
+         ========================================================================= -->
+
+
+    <!-- =========================================================================
+         3. ANIMATED 3D WALKING GAZEBO ACTORS (Built-in Gazebo 11 walk.dae meshes)
+         - corridor_walker_1: Bi-directional corridor student flow
+         - corridor_walker_2: Student who walks, pauses by bulletin board, and resumes
+         - doorway_student_3: Student exiting narrow 1.1m Dean's Office doorway
+         ========================================================================= -->
+
+
+
+    <!-- =========================================================================
+         IP-5 SENKRON DUNYA: Robotun tepki verdigi kalabalik simulasyonu insanlari
+         (campus_crowd_sim_node) Gazebo'da da ayni konumda gosterilir.
+         Orijinal dunya (campus_corridor.world) degistirilmedi; animasyonlu actor'ler
+         ve sabit grup modelleri burada cikarildi, yerlerine 4 senkron insan eklendi.
+         ========================================================================= -->
+    <!-- IP-5 senkron insan 1: campus_crowd_sim_node (sync_gazebo:=true) her adimda konumunu gunceller -->
+    <model name="campus_human_1">
+      <static>false</static>
+      <pose>-7.0 -8.0 0 0 0 0</pose>
+      <link name="body">
+        <kinematic>true</kinematic>
+        <gravity>false</gravity>
+        <visual name="legs"><pose>0 0 0.42 0 0 0</pose><geometry><box><size>0.22 0.36 0.84</size></box></geometry>
+          <material><ambient>0.15 0.15 0.2 1</ambient><diffuse>0.15 0.15 0.2 1</diffuse></material></visual>
+        <visual name="torso"><pose>0 0 1.15 0 0 0</pose><geometry><box><size>0.26 0.46 0.62</size></box></geometry>
+          <material><ambient>0.12 0.47 0.92 1</ambient><diffuse>0.12 0.47 0.92 1</diffuse></material></visual>
+        <visual name="head"><pose>0 0 1.58 0 0 0</pose><geometry><sphere><radius>0.12</radius></sphere></geometry>
+          <material><ambient>0.93 0.76 0.62 1</ambient><diffuse>0.93 0.76 0.62 1</diffuse></material></visual>
+        <visual name="nose"><pose>0.13 0 1.58 0 0 0</pose><geometry><box><size>0.06 0.04 0.04</size></box></geometry>
+          <material><ambient>0.93 0.76 0.62 1</ambient><diffuse>0.93 0.76 0.62 1</diffuse></material></visual>
+      </link>
+    </model>
+    <!-- IP-5 senkron insan 2: campus_crowd_sim_node (sync_gazebo:=true) her adimda konumunu gunceller -->
+    <model name="campus_human_2">
+      <static>false</static>
+      <pose>-8.0 -8.0 0 0 0 0</pose>
+      <link name="body">
+        <kinematic>true</kinematic>
+        <gravity>false</gravity>
+        <visual name="legs"><pose>0 0 0.42 0 0 0</pose><geometry><box><size>0.22 0.36 0.84</size></box></geometry>
+          <material><ambient>0.15 0.15 0.2 1</ambient><diffuse>0.15 0.15 0.2 1</diffuse></material></visual>
+        <visual name="torso"><pose>0 0 1.15 0 0 0</pose><geometry><box><size>0.26 0.46 0.62</size></box></geometry>
+          <material><ambient>0.90 0.30 0.20 1</ambient><diffuse>0.90 0.30 0.20 1</diffuse></material></visual>
+        <visual name="head"><pose>0 0 1.58 0 0 0</pose><geometry><sphere><radius>0.12</radius></sphere></geometry>
+          <material><ambient>0.93 0.76 0.62 1</ambient><diffuse>0.93 0.76 0.62 1</diffuse></material></visual>
+        <visual name="nose"><pose>0.13 0 1.58 0 0 0</pose><geometry><box><size>0.06 0.04 0.04</size></box></geometry>
+          <material><ambient>0.93 0.76 0.62 1</ambient><diffuse>0.93 0.76 0.62 1</diffuse></material></visual>
+      </link>
+    </model>
+    <!-- IP-5 senkron insan 3: campus_crowd_sim_node (sync_gazebo:=true) her adimda konumunu gunceller -->
+    <model name="campus_human_3">
+      <static>false</static>
+      <pose>-9.0 -8.0 0 0 0 0</pose>
+      <link name="body">
+        <kinematic>true</kinematic>
+        <gravity>false</gravity>
+        <visual name="legs"><pose>0 0 0.42 0 0 0</pose><geometry><box><size>0.22 0.36 0.84</size></box></geometry>
+          <material><ambient>0.15 0.15 0.2 1</ambient><diffuse>0.15 0.15 0.2 1</diffuse></material></visual>
+        <visual name="torso"><pose>0 0 1.15 0 0 0</pose><geometry><box><size>0.26 0.46 0.62</size></box></geometry>
+          <material><ambient>0.20 0.65 0.30 1</ambient><diffuse>0.20 0.65 0.30 1</diffuse></material></visual>
+        <visual name="head"><pose>0 0 1.58 0 0 0</pose><geometry><sphere><radius>0.12</radius></sphere></geometry>
+          <material><ambient>0.93 0.76 0.62 1</ambient><diffuse>0.93 0.76 0.62 1</diffuse></material></visual>
+        <visual name="nose"><pose>0.13 0 1.58 0 0 0</pose><geometry><box><size>0.06 0.04 0.04</size></box></geometry>
+          <material><ambient>0.93 0.76 0.62 1</ambient><diffuse>0.93 0.76 0.62 1</diffuse></material></visual>
+      </link>
+    </model>
+    <!-- IP-5 senkron insan 4: campus_crowd_sim_node (sync_gazebo:=true) her adimda konumunu gunceller -->
+    <model name="campus_human_4">
+      <static>false</static>
+      <pose>-10.0 -8.0 0 0 0 0</pose>
+      <link name="body">
+        <kinematic>true</kinematic>
+        <gravity>false</gravity>
+        <visual name="legs"><pose>0 0 0.42 0 0 0</pose><geometry><box><size>0.22 0.36 0.84</size></box></geometry>
+          <material><ambient>0.15 0.15 0.2 1</ambient><diffuse>0.15 0.15 0.2 1</diffuse></material></visual>
+        <visual name="torso"><pose>0 0 1.15 0 0 0</pose><geometry><box><size>0.26 0.46 0.62</size></box></geometry>
+          <material><ambient>0.95 0.65 0.10 1</ambient><diffuse>0.95 0.65 0.10 1</diffuse></material></visual>
+        <visual name="head"><pose>0 0 1.58 0 0 0</pose><geometry><sphere><radius>0.12</radius></sphere></geometry>
+          <material><ambient>0.93 0.76 0.62 1</ambient><diffuse>0.93 0.76 0.62 1</diffuse></material></visual>
+        <visual name="nose"><pose>0.13 0 1.58 0 0 0</pose><geometry><box><size>0.06 0.04 0.04</size></box></geometry>
+          <material><ambient>0.93 0.76 0.62 1</ambient><diffuse>0.93 0.76 0.62 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <gui fullscreen="0">
+      <camera name="user_camera">
+        <pose>10.0 -14.0 16.0 0.0 0.82 1.57</pose>
+        <view_controller>orbit</view_controller>
+      </camera>
+    </gui>
+  </world>
+</sdf>

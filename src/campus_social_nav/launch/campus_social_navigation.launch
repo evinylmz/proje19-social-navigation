@@ -10,11 +10,13 @@
   <arg name="use_custom_urdf" default="true" doc="Spawn custom campus_service_robot.urdf (true) or turtlebot3 (false)"/>
   <arg name="gui" default="true"/>
   <arg name="model" default="waffle_pi"/>
+  <arg name="world_file" default="campus_corridor.world" doc="campus_corridor.world | campus_corridor_synced.world (IP-5 demo/deney)"/>
+  <arg name="sync_gazebo" default="false" doc="Kalabalik simulasyonu insanlarini Gazebo'daki campus_human_N modellerine tasir"/>
 
   <!-- 1. Gazebo Campus Corridor World + Robot Spawn -->
   <group if="$(arg launch_gazebo)">
     <include file="$(find gazebo_ros)/launch/empty_world.launch">
-      <arg name="world_name" value="$(find campus_social_nav)/../../simulation/worlds/campus_corridor.world"/>
+      <arg name="world_name" value="$(find campus_social_nav)/../../simulation/worlds/$(arg world_file)"/>
       <arg name="paused" value="false"/>
       <arg name="use_sim_time" value="true"/>
       <arg name="gui" value="$(arg gui)"/>
@@ -55,6 +57,7 @@
     <node pkg="campus_social_nav" type="campus_crowd_sim_node.py" name="campus_crowd_sim_node" output="screen">
       <param name="scenario" value="$(arg scenario)"/>
       <param name="rate" value="20.0"/>
+      <param name="sync_gazebo" value="$(arg sync_gazebo)"/>
     </node>
   </group>
 
